@@ -3,7 +3,8 @@ module collision_detection #(
     parameter int SCREEN_HEIGHT = 480,
 
     parameter int PUCK_RADIUS = 8,
-    parameter int PADDLE_RADIUS = 24,
+    parameter int PADDLE_RADIUS_NORMAL = 24,
+    parameter int PADDLE_RADIUS_SMALL = 16,
 
     parameter int GOAL_HEIGHT_NORMAL = 160,
     parameter int GOAL_HEIGHT_SMALL = 100,
@@ -58,7 +59,17 @@ assign dist_sq2 = dx2*dx2 + dy2*dy2;
 
 logic p1_contact;
 logic p2_contact;
-localparam SQ_SUM = (PADDLE_RADIUS + PUCK_RADIUS)*(PADDLE_RADIUS + PUCK_RADIUS);
+localparam int SQ_SUM_NORMAL =
+    (PADDLE_RADIUS_NORMAL + PUCK_RADIUS) *
+    (PADDLE_RADIUS_NORMAL + PUCK_RADIUS);
+
+localparam int SQ_SUM_SMALL =
+    (PADDLE_RADIUS_SMALL + PUCK_RADIUS) *
+    (PADDLE_RADIUS_SMALL + PUCK_RADIUS);
+
+logic [24:0] SQ_SUM;
+
+assign SQ_SUM = (level == 2'd3) ? SQ_SUM_SMALL : SQ_SUM_NORMAL;
 
 assign p1_contact = (dist_sq1 <= SQ_SUM);
 assign p2_contact = (dist_sq2 <= SQ_SUM);
@@ -212,7 +223,7 @@ logic wall_y_hit;
 assign top_hit = (play_en && puck_y <= PUCK_RADIUS && puck_vy < 0);
 assign bottom_hit = (play_en && (puck_y >= SCREEN_HEIGHT - PUCK_RADIUS) && puck_vy > 0);
 assign left_hit = (play_en && puck_x <= PUCK_RADIUS && puck_vx < 0 && !in_goal_opening);
-assign right_hit = (play_en && puck_x >= SCREEN_WIDTH - PUCK_RADIUS && puck_vx > 0 && !in_goal_opening;);
+assign right_hit = (play_en && puck_x >= SCREEN_WIDTH - PUCK_RADIUS && puck_vx > 0 && !in_goal_opening);
 assign wall_x_hit = left_hit || right_hit;
 assign wall_y_hit = top_hit || bottom_hit;
 
