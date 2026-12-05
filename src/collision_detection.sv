@@ -211,6 +211,20 @@ always_comb begin
         clamped_vy = result_vy;
 end
 
+logic signed [10:0] goal_height;
+logic signed [10:0] goal_top;
+logic signed [10:0] goal_bottom;
+
+assign goal_height = (level >= 2'd2) ? GOAL_HEIGHT_SMALL : GOAL_HEIGHT_NORMAL;
+
+assign goal_top = (SCREEN_HEIGHT - goal_height) / 2;
+assign goal_bottom = (SCREEN_HEIGHT + goal_height) / 2;
+
+logic in_goal_opening;
+
+assign in_goal_opening = 
+    (puck_y - PUCK_RADIUS >= goal_top) &&
+    (puck_y + PUCK_RADIUS <= goal_bottom);
 
 
 logic top_hit;
@@ -227,21 +241,6 @@ assign right_hit = (play_en && puck_x >= SCREEN_WIDTH - PUCK_RADIUS && puck_vx >
 assign wall_x_hit = left_hit || right_hit;
 assign wall_y_hit = top_hit || bottom_hit;
 
-
-logic signed [10:0] goal_height;
-logic signed [10:0] goal_top;
-logic signed [10:0] goal_bottom;
-
-assign goal_height = (level >= 2'd2) ? GOAL_HEIGHT_SMALL : GOAL_HEIGHT_NORMAL;
-
-assign goal_top = (SCREEN_HEIGHT - goal_height) / 2;
-assign goal_bottom = (SCREEN_HEIGHT + goal_height) / 2;
-
-logic in_goal_opening;
-
-assign in_goal_opening = 
-    (puck_y - PUCK_RADIUS >= goal_top) &&
-    (puck_y + PUCK_RADIUS <= goal_bottom);
 
 
 always_comb begin
