@@ -18,7 +18,7 @@ module paddle_control #(
     input logic [3:0] p1_dir,
     input logic [3:0] p2_dir,
 
-    output logic [9:0] p1_x,
+    output logic [9:0] p1_x, //10 bits = 4'b1023
     output logic [9:0] p1_y,
     output logic [9:0] p2_x,
     output logic [9:0] p2_y,
@@ -29,14 +29,14 @@ module paddle_control #(
     output logic signed [9:0] p2_vy
 );
 
-    logic [9:0] paddle_radius;
+    logic [9:0] paddle_radius; //why 10 bits?
 
     logic signed [9:0] next_p1_vx;
     logic signed [9:0] next_p1_vy;
     logic signed [9:0] next_p2_vx;
     logic signed [9:0] next_p2_vy;
 
-    // Select paddle radius based on level
+    //paddle radius based on level
     always_comb begin
         if (level == 2'b11)
             paddle_radius = PADDLE_RADIUS_SMALL;
@@ -44,7 +44,7 @@ module paddle_control #(
             paddle_radius = PADDLE_RADIUS_NORMAL;
     end
 
-    // Calculate the next velocities
+    // next velocities
     always_comb begin
 
         next_p1_vx = 0;
@@ -54,19 +54,19 @@ module paddle_control #(
 
         if (play_en && !reset && !game_reset) begin
 
-            // PLAYER 1: HORIZONTAL
+            // p1 horizontal
 
             if (p1_dir[0] && !p1_dir[1] &&
-                p1_x < SCREEN_WIDTH/2 - paddle_radius - PADDLE_SPEED)
+                p1_x < SCREEN_WIDTH/2 - paddle_radius - PADDLE_SPEED) //left, not right, on your side of the screen
                 next_p1_vx = PADDLE_SPEED;
 
             else if (p1_dir[1] && !p1_dir[0] &&
                      p1_x > paddle_radius + PADDLE_SPEED)
                 next_p1_vx = -PADDLE_SPEED;
 
-            // PLAYER 1: VERTICAL
+            // p1 vertical
 
-            if (p1_dir[2] && !p1_dir[3] &&
+            if (p1_dir[2] && !p1_dir[3] && //positive down coordinate system
                 p1_y < SCREEN_HEIGHT - paddle_radius - PADDLE_SPEED)
                 next_p1_vy = PADDLE_SPEED;
 
@@ -74,7 +74,7 @@ module paddle_control #(
                      p1_y > paddle_radius + PADDLE_SPEED)
                 next_p1_vy = -PADDLE_SPEED;
 
-            // PLAYER 2: HORIZONTAL
+            // p2 horiz
 
             if (p2_dir[0] && !p2_dir[1] &&
                 p2_x < SCREEN_WIDTH - paddle_radius - PADDLE_SPEED)
@@ -84,7 +84,7 @@ module paddle_control #(
                      p2_x > SCREEN_WIDTH/2 + paddle_radius + PADDLE_SPEED)
                 next_p2_vx = -PADDLE_SPEED;
 
-            // PLAYER 2: VERTICAL
+            // p2 vert
 
             if (p2_dir[2] && !p2_dir[3] &&
                 p2_y < SCREEN_HEIGHT - paddle_radius - PADDLE_SPEED)
@@ -96,11 +96,13 @@ module paddle_control #(
 
         end
     end
-    assign p1_vx = next_p1_vx <<< 4;
+    assign p1_vx = next_p1_vx <<< 4; //shifts by 4
     assign p1_vy = next_p1_vy <<< 4;
     assign p2_vx = next_p2_vx <<< 4;
     assign p2_vy = next_p2_vy <<< 4;
+
     // Update positions and registered velocities
+    
     always_ff @(posedge clk) begin
 
         if (reset || game_reset) begin
