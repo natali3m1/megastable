@@ -52,7 +52,7 @@ module paddle_control #(
         next_p2_vx = 0;
         next_p2_vy = 0;
 
-        if (play_en) begin
+        if (play_en && !reset && !game_reset) begin
 
             // PLAYER 1: HORIZONTAL
 
@@ -96,7 +96,10 @@ module paddle_control #(
 
         end
     end
-
+    assign p1_vx = next_p1_vx <<< 4;
+    assign p1_vy = next_p1_vy <<< 4;
+    assign p2_vx = next_p2_vx <<< 4;
+    assign p2_vy = next_p2_vy <<< 4;
     // Update positions and registered velocities
     always_ff @(posedge clk) begin
 
@@ -108,19 +111,9 @@ module paddle_control #(
             p2_x <= 3 * SCREEN_WIDTH / 4;
             p2_y <= SCREEN_HEIGHT / 2;
 
-            p1_vx <= 0;
-            p1_vy <= 0;
-            p2_vx <= 0;
-            p2_vy <= 0;
-
         end
 
         else if (frame_tick) begin
-
-            p1_vx <= next_p1_vx;
-            p1_vy <= next_p1_vy;
-            p2_vx <= next_p2_vx;
-            p2_vy <= next_p2_vy;
 
             p1_x <= p1_x + next_p1_vx;
             p1_y <= p1_y + next_p1_vy;
