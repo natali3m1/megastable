@@ -11,20 +11,23 @@ module game_manager #(
     input logic frame_tick,
     input logic start_p1,
     input logic start_p2,
+    input logic [1:0] goal_event,
 
     // Outputs
     output logic play_en,
     output logic game_reset,
+    output logic puck_reset,
     output logic [1:0] level,
     output logic [2:0] game_state,
     output logic show_start,
     output logic show_game_over,
-    output logic new_game
+    output logic new_game,
+    output logic serve_player
 );
 
     // State definitions
-    localparam logic [2:0] START    = 3'b000;
-    localparam logic [2:0] PLAYING  = 3'b001;
+    localparam logic [2:0] START     = 3'b000;
+    localparam logic [2:0] PLAYING   = 3'b001;
     localparam logic [2:0] GAME_OVER = 3'b010;
 
     // Timer calculations
@@ -41,6 +44,7 @@ module game_manager #(
         (GAME_OVER_TICKS <= 1) ? 1 : $clog2(GAME_OVER_TICKS);
 
     // Internal registers
+    logic goal_latched;
     logic [2:0] state;
 
     logic [LEVEL_COUNT_WIDTH-1:0] level_timer;
@@ -48,11 +52,8 @@ module game_manager #(
 
     // Output assignments
     assign game_state = state;
-
     assign play_en = (state == PLAYING);
-
     assign show_start = (state == START);
-
     assign show_game_over = (state == GAME_OVER);
 
 
@@ -69,14 +70,38 @@ module game_manager #(
             game_over_timer <= 0;
 
             game_reset <= 0;
+            puck_reset <= 0;
+
+            serve_player <= 0;  // Player 1 serves first
+            goal_latched <= 1'b0;
 
         end
 
         else begin
 
-            // Default: game_reset is a one-cycle pulse
+            // Default: one-cycle pulses
             new_game <= 0;
             game_reset <= 0;
+            puck_reset <= 0;
+
+            // Process each goal only once
+            if (goal_event == 2'b00) begin
+                goal_latched <= 1'b0;
+            end
+
+            else if (!goal_latched) begin
+
+                goal_latched <= 1'b1;
+                puck_reset <= 1'b1;
+
+                if (goal_event == 2'b01)
+                    serve_player <= 1'b1;
+
+                else if (goal_event == 2'b10)
+                    serve_player <= 1'b0;
+
+            end
+
 
             case (state)
 
@@ -91,7 +116,10 @@ module game_manager #(
 
                         state <= PLAYING;
                         game_reset <= 1;
+                        puck_reset <= 1;
                         new_game <= 1;
+
+                        serve_player <= 0;
 
                     end
 
@@ -111,6 +139,7 @@ module game_manager #(
 
                                 level <= level + 1'b1;
                                 game_reset <= 1;
+                                puck_reset <= 1;
 
                             end
 
