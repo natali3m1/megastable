@@ -1,7 +1,8 @@
-
 module vga_controller (
     input logic clk,
     input logic reset,
+
+    output logic pix_clk,
 
     output logic [9:0] pixel_x,
     output logic [9:0] pixel_y,
@@ -13,7 +14,6 @@ module vga_controller (
     output logic vsync
 );
 
-    logic pix_clk;
     logic pll_locked;
 
     logic [9:0] col;
@@ -39,7 +39,6 @@ module vga_controller (
             col <= 0;
             row <= 0;
         end
-
         else begin
 
             if (col == 799) begin
@@ -49,9 +48,7 @@ module vga_controller (
                     row <= 0;
                 else
                     row <= row + 1;
-
             end
-
             else begin
                 col <= col + 1;
             end
@@ -71,6 +68,7 @@ module vga_controller (
     // ==========================================
 
     assign video_active =
+        pll_locked &&
         (col < 640) &&
         (row < 480);
 
@@ -78,8 +76,8 @@ module vga_controller (
     // 5. FRAME TICK
     // ==========================================
 
-    // One clock pulse at the end of each frame
     assign frame_tick =
+        pll_locked &&
         (col == 799) &&
         (row == 524);
 

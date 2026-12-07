@@ -8,16 +8,16 @@ module nes_controller (
 );
 
 // for reading the data at 48 MHz
-localparam int POLL_CYCLES = 48000;
+localparam int POLL_CYCLES = 24000;
 
 // to hold the latch high for this long
-localparam int LATCH_CYCLES = 576;
+localparam int LATCH_CYCLES = 288;
 
 // how long to let the data settle before reading the data
-localparam int SETTLE_CYCLES = 96;
+localparam int SETTLE_CYCLES = 48;
 
 // how long the clock is either HIGH or LOW
-localparam int HALF_PERIOD_CYCLES = 288;
+localparam int HALF_PERIOD_CYCLES = 144;
 
 // internal registers 
 // these are the 6 states for the Finite State Machine 
