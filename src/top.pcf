@@ -9,7 +9,7 @@ set_io clock 38
 set_io latch 42
 set_io data 43
 set_io clock 28
-
+top
 #vga
 
 set_io clk 2

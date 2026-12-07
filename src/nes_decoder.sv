@@ -9,6 +9,8 @@ module nes_decoder (
     output logic start_p1,
     output logic start_p2
 
+    output logic reset,
+
 );
 
     // Player 1 direction signals
@@ -26,5 +28,8 @@ module nes_decoder (
     // Start button signals
     assign start_p1 = ~p1_buttons[3];
     assign start_p2 = ~p2_buttons[3];
+
+    // reset buttons 
+    assign reset = (~p1_buttons[2]) || (~p2_buttons[2]);
 
 endmodule
