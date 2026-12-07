@@ -9,10 +9,10 @@ set_io p1_nes_data 34
 set_io p2_nes_data 43
 
 # VGA synchronization
-set_io hsync 46
-set_io vsync 47
+set_io hsync 2
+set_io vsync 46
 
 # VGA RGB
 set_io vga_rgb[0] 45
-set_io vga_rgb[1] 48
-set_io vga_rgb[2] 3
+set_io vga_rgb[1] 3
+set_io vga_rgb[2] 44
