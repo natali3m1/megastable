@@ -1,4 +1,4 @@
-module nes_controller #(
+module nes_controller (
     input logic clk, 
     input logic reset, 
     input logic nes_data,

@@ -1,6 +1,5 @@
 
-module air_hockey_top (
-    input  logic clk,
+module top (
     input  logic reset,
 
     // NES controller inputs
@@ -13,6 +12,15 @@ module air_hockey_top (
     output logic [2:0] vga_rgb,
     output logic hsync,
     output logic vsync
+);
+
+logic clk;
+SB_HFOSC #(
+        .CLKHF_DIV("0b00")
+    ) hf (
+        .CLKHFPU(1'b1),
+        .CLKHFEN(1'b1),
+        .CLKHF(clk)
 );
 
     // =================================================

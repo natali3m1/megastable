@@ -1,0 +1,17 @@
+# NES controller 
+
+set_io latch 36
+set_io data 34
+set_io clock 38
+
+
+# LED outputs 
+
+set_io leds[0] 2
+set_io leds[1] 46
+set_io leds[2] 47
+set_io leds[3] 45
+set_io leds[4] 48
+set_io leds[5] 3
+set_io leds[6] 4
+set_io leds[7] 44

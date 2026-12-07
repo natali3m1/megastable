@@ -1,4 +1,4 @@
-module nes_decoder #(
+module nes_decoder (
 
     input  logic [7:0] p1_buttons,
     input  logic [7:0] p2_buttons,
