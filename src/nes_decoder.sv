@@ -1,4 +1,4 @@
-module nes_decoder (
+module input_decoder (
 
     input  logic [7:0] p1_buttons,
     input  logic [7:0] p2_buttons,
@@ -7,9 +7,9 @@ module nes_decoder (
     output logic [3:0] p2_dir,
 
     output logic start_p1,
-    output logic start_p2
+    output logic start_p2,
 
-    output logic reset,
+    output logic reset
 
 );
 

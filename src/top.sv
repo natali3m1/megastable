@@ -1,6 +1,5 @@
 
 module top (
-    input  logic reset,
 
     // NES controller inputs
     input  logic p1_nes_data,
@@ -50,6 +49,7 @@ SB_HFOSC #(
     logic new_game;
     logic [1:0] score_event;
     logic [1:0] goal_event_d;
+    logic reset;
 
     // Paddle signals
     logic [9:0] p1_x, p1_y;
@@ -132,7 +132,9 @@ SB_HFOSC #(
         .p2_dir(p2_dir),
 
         .start_p1(start_p1),
-        .start_p2(start_p2)
+        .start_p2(start_p2),
+
+        .reset(reset)
     );
 
 

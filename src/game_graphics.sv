@@ -3,17 +3,17 @@ module game_graphics #(
     parameter int PADDLE_SIZE_SMALL = 32,
     parameter int PUCK_SIZE = 16
 )(
-    input logic [9:0] pixel_x,
-    input logic [9:0] pixel_y,
+    input logic [10:0] pixel_x,
+    input logic [10:0] pixel_y,
 
-    input logic [9:0] p1_x,
-    input logic [9:0] p1_y,
+    input logic [10:0] p1_x,
+    input logic [10:0] p1_y,
 
-    input logic [9:0] p2_x,
-    input logic [9:0] p2_y,
+    input logic [10:0] p2_x,
+    input logic [10:0] p2_y,
 
-    input logic [9:0] puck_x,
-    input logic [9:0] puck_y,
+    input logic [10:0] puck_x,
+    input logic [10:0] puck_y,
 
     input logic [1:0] level,
     input logic [2:0] game_state,

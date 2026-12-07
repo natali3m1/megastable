@@ -94,30 +94,3 @@ module vga_controller (
         ~((row >= 490) && (row < 492));
 
 endmodule
-
-
-// ==============================================
-// INTERNAL HELPER: PLL
-// ==============================================
-
-module mypll (
-    input logic clock_in,
-    output logic clock_out,
-    output logic locked
-);
-
-    SB_PLL40_CORE #(
-        .FEEDBACK_PATH("SIMPLE"),
-        .DIVR(4'b0000),
-        .DIVF(7'b1000010),
-        .DIVQ(3'b101),
-        .FILTER_RANGE(3'b001)
-    ) uut (
-        .LOCK(locked),
-        .RESETB(1'b1),
-        .BYPASS(1'b0),
-        .REFERENCECLK(clock_in),
-        .PLLOUTCORE(clock_out)
-    );
-
-endmodule
