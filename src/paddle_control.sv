@@ -4,7 +4,7 @@ module paddle_control #(
     parameter int SCREEN_HEIGHT = 480,
     parameter int PADDLE_RADIUS_NORMAL = 24,
     parameter int PADDLE_RADIUS_SMALL = 16,
-    parameter int PADDLE_SPEED = 3
+    parameter int PADDLE_SPEED = 9
 )(
     input logic clk,
     input logic reset,
