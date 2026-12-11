@@ -22,17 +22,20 @@ module game_manager #(
     output logic show_start,
     output logic show_game_over,
     output logic new_game,
-    output logic serve_player
-    output logic show_start_overlay,
+    output logic serve_player,
+    output logic show_start_overlay
 );
 
     // State definitions
     localparam logic [2:0] START     = 3'b000;
     localparam logic [2:0] PLAYING   = 3'b001;
     localparam logic [2:0] GAME_OVER = 3'b010;
+
+    // START overlay lasts 30 frames (0.5 seconds at 60 FPS)
     localparam int START_OVERLAY_FRAMES = 30;
     localparam int START_OVERLAY_COUNT_WIDTH =
         $clog2(START_OVERLAY_FRAMES + 1);
+
     logic [START_OVERLAY_COUNT_WIDTH-1:0] start_overlay_timer;
 
     // Timer calculations
@@ -66,7 +69,6 @@ module game_manager #(
     always_ff @(posedge clk) begin
 
         if (reset) begin
-
             state <= START;
             level <= 1;
             new_game <= 0;
@@ -77,11 +79,10 @@ module game_manager #(
             game_reset <= 0;
             puck_reset <= 0;
 
-            serve_player <= 0;  // Player 1 serves first
+            serve_player <= 0;
             goal_latched <= 1'b0;
 
             start_overlay_timer <= 0;
-
         end
 
         else begin
@@ -103,122 +104,80 @@ module game_manager #(
             if (goal_event == 2'b00) begin
                 goal_latched <= 1'b0;
             end
-
             else if (!goal_latched) begin
-
                 goal_latched <= 1'b1;
                 puck_reset <= 1'b1;
 
                 if (goal_event == 2'b01)
                     serve_player <= 1'b1;
-
                 else if (goal_event == 2'b10)
                     serve_player <= 1'b0;
-
             end
-
 
             case (state)
 
                 // START SCREEN
                 START: begin
-
                     level <= 1;
                     level_timer <= 0;
                     game_over_timer <= 0;
 
                     if (start_p1 || start_p2) begin
-
                         state <= PLAYING;
                         game_reset <= 1;
                         puck_reset <= 1;
                         new_game <= 1;
-
                         serve_player <= 0;
-
                     end
-
                 end
-
 
                 // GAMEPLAY
                 PLAYING: begin
-
                     if (frame_tick) begin
-
                         if (level_timer == LEVEL_TICKS - 1) begin
-
                             level_timer <= 0;
 
                             if (level < NUM_LEVELS) begin
-
                                 level <= level + 1'b1;
                                 game_reset <= 1;
                                 puck_reset <= 1;
-
                             end
-
                             else begin
-
                                 state <= GAME_OVER;
                                 game_over_timer <= 0;
-
                             end
-
                         end
-
                         else begin
-
                             level_timer <= level_timer + 1'b1;
-
                         end
-
                     end
-
                 end
-
 
                 // GAME OVER SCREEN
                 GAME_OVER: begin
-
                     if (frame_tick) begin
-
                         if (game_over_timer == GAME_OVER_TICKS - 1) begin
-
                             game_over_timer <= 0;
                             level_timer <= 0;
                             level <= 1;
-
                             state <= START;
-
                         end
-
                         else begin
-
                             game_over_timer <= game_over_timer + 1'b1;
-
                         end
-
                     end
-
                 end
-
 
                 // SAFETY DEFAULT
                 default: begin
-
                     state <= START;
                     level <= 1;
-
                     level_timer <= 0;
                     game_over_timer <= 0;
-
                 end
 
             endcase
-
         end
-
     end
 
 endmodule
