@@ -1,3 +1,4 @@
+
 module top (
 
     input logic p1_nes_data,
@@ -25,7 +26,7 @@ module top (
         .CLKHF(clk)
     );
 
-    // Divide 24 MHz by 4 to produce 6 MHz
+    // Divide 24 MHz by 4 to produce 6 MHz.
 
     logic [1:0] clk_div = 2'b00;
     logic game_clk;
@@ -64,6 +65,7 @@ module top (
 
     logic show_start;
     logic show_game_over;
+    logic show_start_overlay;
     logic new_game;
 
     // Paddle signals
@@ -152,7 +154,7 @@ module top (
     logic reset_game;
 
     // =================================================
-    // 3. NES CONTROLLERS (48 MHz)
+    // 3. NES CONTROLLERS
     // =================================================
 
     nes_controller controller_p1 (
@@ -308,7 +310,9 @@ module top (
         .show_game_over(show_game_over),
 
         .new_game(new_game),
-        .serve_player(serve_player)
+        .serve_player(serve_player),
+
+        .show_start_overlay(show_start_overlay)
     );
 
     // =================================================
@@ -479,6 +483,8 @@ module top (
     logic [1:0] level_snapshot;
     logic [2:0] state_snapshot;
 
+    logic show_start_overlay_snapshot;
+
     logic [3:0] p1_score_snapshot;
     logic [3:0] p2_score_snapshot;
 
@@ -492,6 +498,8 @@ module top (
 
     logic [1:0] level_display;
     logic [2:0] state_display;
+
+    logic show_start_overlay_display;
 
     logic [3:0] p1_score_display;
     logic [3:0] p2_score_display;
@@ -528,6 +536,8 @@ module top (
             level_snapshot <= level;
             state_snapshot <= game_state;
 
+            show_start_overlay_snapshot <= show_start_overlay;
+
             p1_score_snapshot <= p1_score;
             p2_score_snapshot <= p2_score;
 
@@ -561,6 +571,9 @@ module top (
             level_display <= level_snapshot;
             state_display <= state_snapshot;
 
+            show_start_overlay_display <=
+                show_start_overlay_snapshot;
+
             p1_score_display <= p1_score_snapshot;
             p2_score_display <= p2_score_snapshot;
 
@@ -569,7 +582,7 @@ module top (
     end
 
     // =================================================
-    // 14. GAME GRAPHICS (25.125 MHz)
+    // 14. GAME GRAPHICS (VGA PIXEL CLOCK)
     // =================================================
 
     game_graphics graphics (
@@ -590,8 +603,11 @@ module top (
         .level(level_display),
         .game_state(state_display),
 
+        .show_start_overlay(show_start_overlay_display),
+
         .rgb_game(rgb_game)
     );
+
     // =================================================
     // 15. SCORE DISPLAY
     // =================================================
@@ -711,11 +727,9 @@ module top (
             // Only show the scoreboard during gameplay.
 
             if (score_mask_d && playing_pipe[5])
-
                 vga_rgb = rgb_score_d;
 
             else
-
                 vga_rgb = rgb_game;
 
         end
