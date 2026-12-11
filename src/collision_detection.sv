@@ -8,7 +8,7 @@ module collision_detection #(
 
     parameter int GOAL_HEIGHT_NORMAL = 160,
     parameter int GOAL_HEIGHT_SMALL = 100,
-    parameter int signed MAX_SPEED = 128
+    parameter int signed MAX_SPEED = 100
 )(
     // Player 1 position and velocity
     input logic [9:0] p1_x,
