@@ -37,10 +37,7 @@ module game_graphics #(
 
     localparam int BORDER_WIDTH = 4;
 
-    // ==========================================
-    // 1. TABLE GRAPHICS
-    // ==========================================
-
+   // table graphics
     logic small_paddles;
 
     logic [5:0] paddle_size;
@@ -95,6 +92,8 @@ module game_graphics #(
         (pixel_x >= SCREEN_WIDTH/2-1) &&
         (pixel_x <= SCREEN_WIDTH/2+1);
 
+    //combinational logic to decide what color goes where
+    // (not using a memory file for the table itself)
     always_comb begin
 
         table_rgb = BLACK;
@@ -117,9 +116,8 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 2. BACKGROUND PIPELINE
-    // ==========================================
+    // we need to pipeline the background because the sprite information takes multiple
+    // clock cycles to load so we made 6 stages so info arrives at the same time 
 
     logic [5:0] visible_pipe = 6'b0;
     logic [5:0] playing_pipe = 6'b0;
@@ -130,6 +128,7 @@ module game_graphics #(
 
     always_ff @(posedge clk) begin
 
+        //shifts visibility info
         visible_pipe <= {visible_pipe[4:0], visible};
 
         playing_pipe <= {
@@ -139,14 +138,13 @@ module game_graphics #(
 
         table_pipe[0] <= table_rgb;
 
+        // delays table info
         for (i = 1; i < 6; i = i+1)
             table_pipe[i] <= table_pipe[i-1];
 
     end
 
-    // ==========================================
-    // 3. STAGE 1: SPRITE TOP-LEFT POSITIONS
-    // ==========================================
+    //need to find top left pixel because thats the first pixel
 
     logic signed [12:0] px_s1, py_s1;
 
@@ -182,10 +180,7 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 4. STAGE 2: RELATIVE PIXEL POSITIONS
-    // ==========================================
-
+  // store the distance from center to top left
     logic signed [12:0] p1_dx_s2, p1_dy_s2;
     logic signed [12:0] p2_dx_s2, p2_dy_s2;
     logic signed [12:0] puck_dx_s2, puck_dy_s2;
@@ -209,9 +204,7 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 5. STAGE 3: SPRITE BOUNDARY CHECKS
-    // ==========================================
+    // sprite boundary checks
 
     logic p1_inside_s3;
     logic p2_inside_s3;
@@ -226,6 +219,7 @@ module game_graphics #(
 
     always_ff @(posedge clk) begin
 
+        // check if a pixel is in a sprite
         p1_inside_s3 <=
             (p1_dx_s2 >= 0) &&
             (p1_dx_s2 < $signed({1'b0,size_s2})) &&
@@ -257,9 +251,7 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 6. STAGE 4: SPRITE SCALING
-    // ==========================================
+  // build smaller paddle by sampling larger paddle
 
     logic [5:0] p1_local_x, p1_local_y;
     logic [5:0] p2_local_x, p2_local_y;
@@ -302,9 +294,7 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 7. STAGES 5 AND 6: SPRITE ROM
-    // ==========================================
+    // pull mem files into ROM
 
     logic [3:0] p1_pixel;
     logic [3:0] p2_pixel;
@@ -316,8 +306,8 @@ module game_graphics #(
         .FILE_NAME("player1.mem")
     ) player1_rom (
         .clk(clk),
-        .x(p1_local_x),
-        .y(p1_local_y),
+        .x(p1_local_x), // tells the rom which x value pixel to get
+        .y(p1_local_y), // same here for y 
         .pixel(p1_pixel)
     );
 
@@ -343,8 +333,7 @@ module game_graphics #(
         .pixel(puck_pixel)
     );
 
-    // Delay the sprite boundary flags by
-    // the two ROM pipeline stages.
+    // Delay the sprite boundary flags by two ROM pipeline stages
 
     logic [1:0] p1_inside_pipe = 2'b00;
     logic [1:0] p2_inside_pipe = 2'b00;
@@ -369,27 +358,26 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 8. FINAL GRAPHICS OUTPUT
-    // ==========================================
 
+// final game graphics output
     always_comb begin
 
+        // default olor 
         rgb_game = BLACK;
 
-        if (visible_pipe[5]) begin
+        
+        if (visible_pipe[5]) begin // tells us if current pizel is inside visible area
+            rgb_game = table_pipe[5]; // sets the pixel to whatever the table has
 
-            rgb_game = table_pipe[5];
+            if (playing_pipe[5]) begin // if its in play...
 
-            if (playing_pipe[5]) begin
-
-                if (p1_inside_pipe[1] && p1_pixel[3])
+                if (p1_inside_pipe[1] && p1_pixel[3]) // draw player 1 
                     rgb_game = p1_pixel[2:0];
 
-                if (p2_inside_pipe[1] && p2_pixel[3])
+                if (p2_inside_pipe[1] && p2_pixel[3]) // draw player 2
                     rgb_game = p2_pixel[2:0];
 
-                if (puck_inside_pipe[1] && puck_pixel[3])
+                if (puck_inside_pipe[1] && puck_pixel[3]) // draw puck
                     rgb_game = puck_pixel[2:0];
 
             end
@@ -401,9 +389,7 @@ module game_graphics #(
 endmodule
 
 
-// ==============================================
-// INTERNAL HELPER: TWO-STAGE SPRITE ROM
-// ==============================================
+// finds the pixel in memory and returns color 
 
 module sprite_rom #(
     parameter int WIDTH = 48,
