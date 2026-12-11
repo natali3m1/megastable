@@ -31,16 +31,31 @@ module game_graphics #(
 
     localparam logic [2:0] PLAY = 3'b001;
 
+    localparam logic [2:0] START     = 3'b000;
+    localparam logic [2:0] GAME_OVER = 3'b010;
+
+    // START image dimensions
+    localparam int START_WIDTH  = 148;
+    localparam int START_HEIGHT = 50;
+
+    // GAME image dimensions
+    localparam int GAME_WIDTH  = 119;
+    localparam int GAME_HEIGHT = 54;
+
+    // Image positions on the screen
+    localparam int START_LEFT = 246;
+    localparam int START_TOP  = 178;
+
+    localparam int GAME_LEFT = 260;
+    localparam int GAME_TOP  = 248;
+    
     localparam logic [2:0] BLACK = 3'b000;
     localparam logic [2:0] WHITE = 3'b111;
     localparam logic [2:0] CYAN  = 3'b011;
 
     localparam int BORDER_WIDTH = 4;
 
-    // ==========================================
-    // 1. TABLE GRAPHICS
-    // ==========================================
-
+   // table graphics
     logic small_paddles;
 
     logic [5:0] paddle_size;
@@ -95,6 +110,8 @@ module game_graphics #(
         (pixel_x >= SCREEN_WIDTH/2-1) &&
         (pixel_x <= SCREEN_WIDTH/2+1);
 
+    //combinational logic to decide what color goes where
+    // (not using a memory file for the table itself)
     always_comb begin
 
         table_rgb = BLACK;
@@ -117,12 +134,12 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 2. BACKGROUND PIPELINE
-    // ==========================================
+    // we need to pipeline the background because the sprite information takes multiple
+    // clock cycles to load so we made 6 stages so info arrives at the same time 
 
     logic [5:0] visible_pipe = 6'b0;
     logic [5:0] playing_pipe = 6'b0;
+    logic [5:0] menu_pipe = 6'b0;
 
     logic [2:0] table_pipe [0:5];
 
@@ -130,6 +147,7 @@ module game_graphics #(
 
     always_ff @(posedge clk) begin
 
+        //shifts visibility info
         visible_pipe <= {visible_pipe[4:0], visible};
 
         playing_pipe <= {
@@ -137,16 +155,20 @@ module game_graphics #(
             (game_state == PLAY)
         };
 
+        menu_pipe <= {
+            menu_pipe[4:0],
+            (game_state == START || game_state == GAME_OVER)
+        };
+
         table_pipe[0] <= table_rgb;
 
+        // delays table info
         for (i = 1; i < 6; i = i+1)
             table_pipe[i] <= table_pipe[i-1];
 
     end
 
-    // ==========================================
-    // 3. STAGE 1: SPRITE TOP-LEFT POSITIONS
-    // ==========================================
+    //need to find top left pixel because thats the first pixel
 
     logic signed [12:0] px_s1, py_s1;
 
@@ -182,10 +204,7 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 4. STAGE 2: RELATIVE PIXEL POSITIONS
-    // ==========================================
-
+  // store the distance from center to top left
     logic signed [12:0] p1_dx_s2, p1_dy_s2;
     logic signed [12:0] p2_dx_s2, p2_dy_s2;
     logic signed [12:0] puck_dx_s2, puck_dy_s2;
@@ -209,9 +228,7 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 5. STAGE 3: SPRITE BOUNDARY CHECKS
-    // ==========================================
+    // sprite boundary checks
 
     logic p1_inside_s3;
     logic p2_inside_s3;
@@ -226,6 +243,7 @@ module game_graphics #(
 
     always_ff @(posedge clk) begin
 
+        // check if a pixel is in a sprite
         p1_inside_s3 <=
             (p1_dx_s2 >= 0) &&
             (p1_dx_s2 < $signed({1'b0,size_s2})) &&
@@ -257,9 +275,7 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 6. STAGE 4: SPRITE SCALING
-    // ==========================================
+  // build smaller paddle by sampling larger paddle
 
     logic [5:0] p1_local_x, p1_local_y;
     logic [5:0] p2_local_x, p2_local_y;
@@ -302,13 +318,68 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 7. STAGES 5 AND 6: SPRITE ROM
-    // ==========================================
+    // pull mem files into ROM
 
     logic [3:0] p1_pixel;
     logic [3:0] p2_pixel;
     logic [3:0] puck_pixel;
+
+    // START and GAME graphics
+
+    logic [3:0] start_pixel;
+    logic [3:0] game_pixel;
+
+    // Coordinates inside the images
+    logic [7:0] start_local_x;
+    logic [5:0] start_local_y;
+
+    logic [6:0] game_local_x;
+    logic [5:0] game_local_y;
+    
+    // Check whether the current screen pixel is inside each image
+    logic start_inside;
+    logic game_inside;
+
+    // Calculate image coordinates
+
+    always_comb begin
+
+        // Default values
+        start_local_x = 0;
+        start_local_y = 0;
+
+        game_local_x = 0;
+        game_local_y = 0;
+
+        start_inside =
+            (pixel_x >= START_LEFT) &&
+            (pixel_x < START_LEFT + START_WIDTH) &&
+            (pixel_y >= START_TOP) &&
+            (pixel_y < START_TOP + START_HEIGHT);
+
+        game_inside =
+            (pixel_x >= GAME_LEFT) &&
+            (pixel_x < GAME_LEFT + GAME_WIDTH) &&
+            (pixel_y >= GAME_TOP) &&
+            (pixel_y < GAME_TOP + GAME_HEIGHT);
+
+        // START coordinates
+        if (start_inside) begin
+
+            start_local_x = pixel_x - START_LEFT;
+            start_local_y = pixel_y - START_TOP;
+
+    end
+
+    // GAME coordinates
+    if (game_inside) begin
+
+        game_local_x = pixel_x - GAME_LEFT;
+        game_local_y = pixel_y - GAME_TOP;
+
+    end
+
+end
 
     sprite_rom #(
         .WIDTH(48),
@@ -316,8 +387,8 @@ module game_graphics #(
         .FILE_NAME("player1.mem")
     ) player1_rom (
         .clk(clk),
-        .x(p1_local_x),
-        .y(p1_local_y),
+        .x(p1_local_x), // tells the rom which x value pixel to get
+        .y(p1_local_y), // same here for y 
         .pixel(p1_pixel)
     );
 
@@ -343,12 +414,40 @@ module game_graphics #(
         .pixel(puck_pixel)
     );
 
-    // Delay the sprite boundary flags by
-    // the two ROM pipeline stages.
+    // START graphic ROM
+
+    sprite_rom #(
+        .WIDTH(148),
+        .HEIGHT(50),
+        .FILE_NAME("start.mem")
+    ) start_rom (
+        .clk(clk),
+        .x(start_local_x),
+        .y(start_local_y),
+        .pixel(start_pixel)
+    );
+
+
+    // GAME graphic ROM
+
+    sprite_rom #(
+        .WIDTH(119),
+        .HEIGHT(54),
+        .FILE_NAME("game.mem")
+    ) game_rom (
+        .clk(clk),
+        .x(game_local_x),
+        .y(game_local_y),
+        .pixel(game_pixel)
+    );
+
+    // Delay the sprite boundary flags by two ROM pipeline stages
 
     logic [1:0] p1_inside_pipe = 2'b00;
     logic [1:0] p2_inside_pipe = 2'b00;
     logic [1:0] puck_inside_pipe = 2'b00;
+    logic [1:0] start_inside_pipe = 2'b00;
+    logic [1:0] game_inside_pipe = 2'b00;
 
     always_ff @(posedge clk) begin
 
@@ -366,29 +465,71 @@ module game_graphics #(
             puck_inside_pipe[0],
             puck_inside_s4
         };
+        
+        start_inside_pipe <= {
+            start_inside_pipe[0],
+            start_inside
+        };
+
+        game_inside_pipe <= {
+            game_inside_pipe[0],
+            game_inside
+        };
 
     end
 
-    // ==========================================
-    // 8. FINAL GRAPHICS OUTPUT
-    // ==========================================
 
-    always_comb begin
+// final game graphics output
 
-        rgb_game = BLACK;
+// FINAL GAME GRAPHICS OUTPUT
 
-        if (visible_pipe[5]) begin
+always_comb begin
 
+    // Default output is black
+    rgb_game = BLACK;
+
+    // Only draw inside the visible VGA screen
+    if (visible_pipe[5]) begin
+
+        // =====================================
+        // START AND GAME OVER SCREENS
+        // =====================================
+
+        if (menu_pipe[5]) begin
+
+            // Black background
+            rgb_game = BLACK;
+
+            // Draw START
+            if (start_inside_pipe[1] && start_pixel[3])
+                rgb_game = start_pixel[2:0];
+
+            // Draw GAME
+            if (game_inside_pipe[1] && game_pixel[3])
+                rgb_game = game_pixel[2:0];
+
+        end
+
+        // =====================================
+        // NORMAL GAMEPLAY
+        // =====================================
+
+        else begin
+
+            // Draw the table
             rgb_game = table_pipe[5];
 
             if (playing_pipe[5]) begin
 
+                // Draw Player 1
                 if (p1_inside_pipe[1] && p1_pixel[3])
                     rgb_game = p1_pixel[2:0];
 
+                // Draw Player 2
                 if (p2_inside_pipe[1] && p2_pixel[3])
                     rgb_game = p2_pixel[2:0];
 
+                // Draw puck
                 if (puck_inside_pipe[1] && puck_pixel[3])
                     rgb_game = puck_pixel[2:0];
 
@@ -398,12 +539,11 @@ module game_graphics #(
 
     end
 
-endmodule
+end
 
 
-// ==============================================
-// INTERNAL HELPER: TWO-STAGE SPRITE ROM
-// ==============================================
+
+// finds the pixel in memory and returns color 
 
 module sprite_rom #(
     parameter int WIDTH = 48,
