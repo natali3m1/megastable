@@ -620,10 +620,15 @@ module top (
 
     logic [5:0] active_pipe = 6'b000000;
 
-    // Score display already has three stages.
-    // Only three additional stages are needed.
+    logic [5:0] playing_pipe = 6'b000000;
 
-    logic [2:0] score_mask_pipe = 3'b000;
+    // Score display uses four internal stages.
+    // Add two more stages to match game graphics.
+
+    logic [1:0] score_mask_pipe = 2'b00;
+
+    logic [2:0] score_rgb_s5 = 3'b000;
+    logic [2:0] score_rgb_s6 = 3'b000;
 
     logic reset_pixel_meta = 1'b0;
     logic reset_pixel = 1'b0;
@@ -643,26 +648,43 @@ module top (
             vsync_pipe <= 6'b111111;
 
             active_pipe <= 6'b000000;
-            score_mask_pipe <= 3'b000;
+            playing_pipe <= 6'b000000;
+
+            score_mask_pipe <= 2'b00;
+
+            score_rgb_s5 <= 3'b000;
+            score_rgb_s6 <= 3'b000;
 
         end
         else begin
 
             hsync_pipe <= {
-                hsync_pipe[4:0], hsync_raw
+                hsync_pipe[4:0],
+                hsync_raw
             };
 
             vsync_pipe <= {
-                vsync_pipe[4:0], vsync_raw
+                vsync_pipe[4:0],
+                vsync_raw
             };
 
             active_pipe <= {
-                active_pipe[4:0], video_active
+                active_pipe[4:0],
+                video_active
+            };
+
+            playing_pipe <= {
+                playing_pipe[4:0],
+                (state_display == 3'b001)
             };
 
             score_mask_pipe <= {
-                score_mask_pipe[1:0], score_mask
+                score_mask_pipe[0],
+                score_mask
             };
+
+            score_rgb_s5 <= rgb_score;
+            score_rgb_s6 <= score_rgb_s5;
 
         end
 
@@ -672,10 +694,9 @@ module top (
     assign vsync = vsync_pipe[5];
 
     assign video_active_d = active_pipe[5];
-    assign score_mask_d = score_mask_pipe[2];
 
-    // Score color is always white.
-    assign rgb_score_d = rgb_score;
+    assign score_mask_d = score_mask_pipe[1];
+    assign rgb_score_d = score_rgb_s6;
 
     // =================================================
     // 17. FINAL VGA RGB OUTPUT
@@ -687,10 +708,14 @@ module top (
 
         if (video_active_d) begin
 
-            if (score_mask_d)
+            // Only show the scoreboard during gameplay.
+
+            if (score_mask_d && playing_pipe[5])
+
                 vga_rgb = rgb_score_d;
 
             else
+
                 vga_rgb = rgb_game;
 
         end
