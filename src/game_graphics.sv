@@ -540,7 +540,7 @@ always_comb begin
     end
 
 end
-
+endmodule
 
 
 // finds the pixel in memory and returns color 
