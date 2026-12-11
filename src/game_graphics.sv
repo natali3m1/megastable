@@ -1,3 +1,4 @@
+
 module game_graphics #(
     parameter int PADDLE_SIZE_NORMAL = 48,
     parameter int PADDLE_SIZE_SMALL = 32,
@@ -26,6 +27,8 @@ module game_graphics #(
     input logic [1:0] level,
     input logic [2:0] game_state,
 
+    input logic show_start_overlay,
+
     output logic [2:0] rgb_game
 );
 
@@ -43,11 +46,12 @@ module game_graphics #(
     localparam int GAME_WIDTH  = 119;
     localparam int GAME_HEIGHT = 54;
 
-    localparam int START_LEFT = 246;
-    localparam int START_TOP  = 178;
+    // Centered image positions
+    localparam int START_LEFT = (SCREEN_WIDTH - START_WIDTH)/2;
+    localparam int START_TOP  = (SCREEN_HEIGHT - START_HEIGHT)/2;
 
-    localparam int GAME_LEFT = 260;
-    localparam int GAME_TOP  = 248;
+    localparam int GAME_LEFT = (SCREEN_WIDTH - GAME_WIDTH)/2;
+    localparam int GAME_TOP  = (SCREEN_HEIGHT - GAME_HEIGHT)/2;
 
     // ==========================================
     // 2. TABLE COLORS AND DIMENSIONS
@@ -159,7 +163,6 @@ module game_graphics #(
                   {1'b0,dy_t1};
 
         // Thick outer borders.
-
         outer_h_t2 <=
             y_t1 < BORDER_WIDTH ||
             y_t1 >= SCREEN_HEIGHT-BORDER_WIDTH;
@@ -169,7 +172,6 @@ module game_graphics #(
             x_t1 >= SCREEN_WIDTH-BORDER_WIDTH;
 
         // Thin decorative inner borders.
-
         inner_t2 <=
             x_t1 == 12 ||
             x_t1 == SCREEN_WIDTH-13 ||
@@ -177,11 +179,9 @@ module game_graphics #(
             y_t1 == SCREEN_HEIGHT-13;
 
         // Dashed center line.
-
         dash_t2 <= dx_t1 <= 1 && y_t1[3];
 
         // Goal opening depends on level.
-
         goal_t2 <= small_goal_t1 ?
             (y_t1 >= GT_SMALL &&
              y_t1 < GB_SMALL) :
@@ -194,7 +194,6 @@ module game_graphics #(
             x_t1 >= SCREEN_WIDTH-28;
 
         // Colored goal outlines.
-
         left_line_t2 <=
             x_t1 >= 24 || goal_edge;
 
@@ -203,7 +202,6 @@ module game_graphics #(
             goal_edge;
 
         // Player 1 faceoff marking.
-
         face1_t2 <=
             (
                 x_t1 >= SCREEN_WIDTH/4-14 &&
@@ -217,7 +215,6 @@ module game_graphics #(
             );
 
         // Player 2 faceoff marking.
-
         face2_t2 <=
             (
                 x_t1 >= 3*SCREEN_WIDTH/4-14 &&
@@ -241,9 +238,6 @@ module game_graphics #(
 
     logic [2:0] table_rgb;
 
-    // Octagonal center ring.
-    // Avoids expensive multiplication.
-
     assign ring =
         dx_t2 <= 68 &&
         dy_t2 <= 68 &&
@@ -261,17 +255,10 @@ module game_graphics #(
 
     always_comb begin
 
-        // Black playing surface.
-
         table_rgb = BLACK;
-
-        // Cyan table markings.
 
         if (inner_t2 || dash_t2)
             table_rgb = CYAN;
-
-
-        // Player faceoff markings.
 
         if (face1_t2)
             table_rgb = RED;
@@ -279,24 +266,16 @@ module game_graphics #(
         if (face2_t2)
             table_rgb = BLUE;
 
-        // Outer table borders.
-
         if (outer_h_t2 || outer_v_t2)
             table_rgb = CYAN;
-
-        // Red left goal.
 
         if (goal_t2 && left_t2)
             table_rgb = left_line_t2 ?
                         RED : BLACK;
 
-        // Blue right goal.
-
         if (goal_t2 && right_t2)
             table_rgb = right_line_t2 ?
                         BLUE : BLACK;
-
-        // Keep goal openings clear.
 
         if (goal_t2 && outer_v_t2)
             table_rgb = BLACK;
@@ -304,12 +283,14 @@ module game_graphics #(
     end
 
     // ==========================================
-    // 6. BACKGROUND PIPELINE ALIGNMENT
+    // 6. BACKGROUND AND STATE PIPELINE
     // ==========================================
 
     logic [5:0] visible_pipe = 6'b0;
     logic [5:0] playing_pipe = 6'b0;
-    logic [5:0] menu_pipe = 6'b0;
+    logic [5:0] waiting_pipe = 6'b0;
+    logic [5:0] game_over_pipe = 6'b0;
+    logic [5:0] start_overlay_pipe = 6'b0;
 
     logic [2:0] table_pipe [2:5];
 
@@ -327,10 +308,19 @@ module game_graphics #(
             (game_state == PLAY)
         };
 
-        menu_pipe <= {
-            menu_pipe[4:0],
-            (game_state == START ||
-             game_state == GAME_OVER)
+        waiting_pipe <= {
+            waiting_pipe[4:0],
+            (game_state == START)
+        };
+
+        game_over_pipe <= {
+            game_over_pipe[4:0],
+            (game_state == GAME_OVER)
+        };
+
+        start_overlay_pipe <= {
+            start_overlay_pipe[4:0],
+            show_start_overlay
         };
 
         table_pipe[2] <= table_rgb;
@@ -481,9 +471,6 @@ module game_graphics #(
 
         if (small_s3) begin
 
-            // Scale 48x48 sprites down to 32x32.
-            // Equivalent to multiplying by 1.5.
-
             p1_local_x <=
                 p1_x_s3 + (p1_x_s3 >> 1);
 
@@ -524,51 +511,78 @@ module game_graphics #(
     logic [3:0] game_pixel;
 
     // ==========================================
-    // 12. START AND GAME IMAGE COORDINATES
+    // 12. START AND GAME IMAGE COORDINATE PIPELINE
     // ==========================================
 
+    // Stage 2: calculate image-relative coordinates.
+    logic signed [12:0] start_dx_s2;
+    logic signed [12:0] start_dy_s2;
+
+    logic signed [12:0] game_dx_s2;
+    logic signed [12:0] game_dy_s2;
+
+    always_ff @(posedge clk) begin
+
+        start_dx_s2 <= px_s1 - START_LEFT;
+        start_dy_s2 <= py_s1 - START_TOP;
+
+        game_dx_s2 <= px_s1 - GAME_LEFT;
+        game_dy_s2 <= py_s1 - GAME_TOP;
+
+    end
+
+    // Stage 3: check boundaries and prepare local coordinates.
+    logic start_inside_s3;
+    logic game_inside_s3;
+
+    logic [7:0] start_x_s3;
+    logic [5:0] start_y_s3;
+
+    logic [6:0] game_x_s3;
+    logic [5:0] game_y_s3;
+
+    always_ff @(posedge clk) begin
+
+        start_inside_s3 <=
+            (start_dx_s2 >= 0) &&
+            (start_dx_s2 < START_WIDTH) &&
+            (start_dy_s2 >= 0) &&
+            (start_dy_s2 < START_HEIGHT);
+
+        game_inside_s3 <=
+            (game_dx_s2 >= 0) &&
+            (game_dx_s2 < GAME_WIDTH) &&
+            (game_dy_s2 >= 0) &&
+            (game_dy_s2 < GAME_HEIGHT);
+
+        start_x_s3 <= start_dx_s2[7:0];
+        start_y_s3 <= start_dy_s2[5:0];
+
+        game_x_s3 <= game_dx_s2[6:0];
+        game_y_s3 <= game_dy_s2[5:0];
+
+    end
+
+    // Stage 4: register local coordinates and boundary flags.
     logic [7:0] start_local_x;
     logic [5:0] start_local_y;
 
     logic [6:0] game_local_x;
     logic [5:0] game_local_y;
 
-    logic start_inside;
-    logic game_inside;
+    logic start_inside_s4;
+    logic game_inside_s4;
 
-    always_comb begin
+    always_ff @(posedge clk) begin
 
-        start_local_x = 0;
-        start_local_y = 0;
+        start_local_x <= start_x_s3;
+        start_local_y <= start_y_s3;
 
-        game_local_x = 0;
-        game_local_y = 0;
+        game_local_x <= game_x_s3;
+        game_local_y <= game_y_s3;
 
-        start_inside =
-            (pixel_x >= START_LEFT) &&
-            (pixel_x < START_LEFT + START_WIDTH) &&
-            (pixel_y >= START_TOP) &&
-            (pixel_y < START_TOP + START_HEIGHT);
-
-        game_inside =
-            (pixel_x >= GAME_LEFT) &&
-            (pixel_x < GAME_LEFT + GAME_WIDTH) &&
-            (pixel_y >= GAME_TOP) &&
-            (pixel_y < GAME_TOP + GAME_HEIGHT);
-
-        if (start_inside) begin
-
-            start_local_x = pixel_x - START_LEFT;
-            start_local_y = pixel_y - START_TOP;
-
-        end
-
-        if (game_inside) begin
-
-            game_local_x = pixel_x - GAME_LEFT;
-            game_local_y = pixel_y - GAME_TOP;
-
-        end
+        start_inside_s4 <= start_inside_s3;
+        game_inside_s4 <= game_inside_s3;
 
     end
 
@@ -655,30 +669,8 @@ module game_graphics #(
     logic [1:0] p2_inside_pipe = 2'b00;
     logic [1:0] puck_inside_pipe = 2'b00;
 
-    logic [5:0] start_inside_pipe = 6'b0;
-    logic [5:0] game_inside_pipe = 6'b0;
-
-    logic [3:0] start_delay [0:3];
-    logic [3:0] game_delay [0:3];
-
-    integer m;
-
-    // Menu ROMs take two clock cycles.
-    // Add four cycles to match the other graphics.
-
-    always_ff @(posedge clk) begin
-
-        start_delay[0] <= start_pixel;
-        game_delay[0] <= game_pixel;
-
-        for (m = 1; m < 4; m = m+1) begin
-
-            start_delay[m] <= start_delay[m-1];
-            game_delay[m] <= game_delay[m-1];
-
-        end
-
-    end
+    logic [1:0] start_inside_pipe = 2'b00;
+    logic [1:0] game_inside_pipe = 2'b00;
 
     always_ff @(posedge clk) begin
 
@@ -698,13 +690,13 @@ module game_graphics #(
         };
 
         start_inside_pipe <= {
-            start_inside_pipe[4:0],
-            start_inside
+            start_inside_pipe[0],
+            start_inside_s4
         };
 
         game_inside_pipe <= {
-            game_inside_pipe[4:0],
-            game_inside
+            game_inside_pipe[0],
+            game_inside_s4
         };
 
     end
@@ -719,62 +711,50 @@ module game_graphics #(
 
         if (visible_pipe[5]) begin
 
-            // ==================================
-            // START AND GAME OVER SCREENS
-            // ==================================
-
-            if (menu_pipe[5]) begin
+            // START waiting screen.
+            if (waiting_pipe[5]) begin
 
                 rgb_game = BLACK;
 
-                // Draw START.
-
-                if (start_inside_pipe[5] &&
-                    start_delay[3][3])
-
-                    rgb_game = start_delay[3][2:0];
-
-                // Draw GAME.
-
-                if (game_inside_pipe[5] &&
-                    game_delay[3][3])
-
-                    rgb_game = game_delay[3][2:0];
+                if (start_inside_pipe[1] && start_pixel[3])
+                    rgb_game = start_pixel[2:0];
 
             end
 
-            // ==================================
-            // NORMAL GAMEPLAY
-            // ==================================
+            // GAME OVER screen.
+            else if (game_over_pipe[5]) begin
 
+                rgb_game = BLACK;
+
+                if (game_inside_pipe[1] && game_pixel[3])
+                    rgb_game = game_pixel[2:0];
+
+            end
+
+            // Normal gameplay.
             else begin
-
-                // Draw the table first.
 
                 rgb_game = table_pipe[5];
 
                 if (playing_pipe[5]) begin
 
-                    // Draw Player 1.
-
-                    if (p1_inside_pipe[1] &&
-                        p1_pixel[3])
-
+                    // Player 1.
+                    if (p1_inside_pipe[1] && p1_pixel[3])
                         rgb_game = p1_pixel[2:0];
 
-                    // Draw Player 2.
-
-                    if (p2_inside_pipe[1] &&
-                        p2_pixel[3])
-
+                    // Player 2.
+                    if (p2_inside_pipe[1] && p2_pixel[3])
                         rgb_game = p2_pixel[2:0];
 
-                    // Draw puck on top.
+                    // Puck.
+                    if (puck_inside_pipe[1] && puck_pixel[3])
+                        rgb_game = puck_pixel[2:0];
 
-                    if (puck_inside_pipe[1] &&
-                        puck_pixel[3])
-
-                        rgb_game = WHITE;
+                    // START overlay appears on top of gameplay.
+                    if (start_overlay_pipe[5] &&
+                        start_inside_pipe[1] &&
+                        start_pixel[3])
+                        rgb_game = start_pixel[2:0];
 
                 end
 
@@ -818,15 +798,10 @@ module sprite_rom #(
     assign y_ext = y;
 
     initial begin
-
         $readmemh(FILE_NAME, memory);
-
     end
 
-    // ==========================================
-    // ROM STAGE 1: CALCULATE MEMORY ADDRESS
-    // ==========================================
-
+    // ROM STAGE 1: calculate memory address.
     always_ff @(posedge clk) begin
 
         valid_address <=
@@ -852,10 +827,7 @@ module sprite_rom #(
 
     end
 
-    // ==========================================
-    // ROM STAGE 2: READ PIXEL FROM MEMORY
-    // ==========================================
-
+    // ROM STAGE 2: read pixel from memory.
     always_ff @(posedge clk) begin
 
         if (valid_address)
