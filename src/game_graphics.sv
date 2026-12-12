@@ -47,11 +47,15 @@ module game_graphics #(
     localparam int GAME_HEIGHT = 54;
 
     // Centered image positions
-    localparam int START_LEFT = (SCREEN_WIDTH - START_WIDTH)/2;
-    localparam int START_TOP  = (SCREEN_HEIGHT - START_HEIGHT)/2;
+    localparam int START_LEFT =
+        (SCREEN_WIDTH - START_WIDTH)/2;
 
-    localparam int GAME_LEFT = (SCREEN_WIDTH - GAME_WIDTH)/2;
-    localparam int GAME_TOP  = (SCREEN_HEIGHT - GAME_HEIGHT)/2;
+    localparam int START_TOP = 178;
+
+    localparam int GAME_LEFT =
+        (SCREEN_WIDTH - GAME_WIDTH)/2;
+
+    localparam int GAME_TOP = 248;
 
     // ==========================================
     // 2. TABLE COLORS AND DIMENSIONS
@@ -705,6 +709,10 @@ module game_graphics #(
     // 19. FINAL GAME GRAPHICS OUTPUT
     // ==========================================
 
+        // ==========================================
+    // 19. FINAL GAME GRAPHICS OUTPUT
+    // ==========================================
+
     always_comb begin
 
         rgb_game = BLACK;
@@ -716,8 +724,17 @@ module game_graphics #(
 
                 rgb_game = BLACK;
 
-                if (start_inside_pipe[1] && start_pixel[3])
+                // Draw START.
+                if (start_inside_pipe[1] &&
+                    start_pixel[3])
+
                     rgb_game = start_pixel[2:0];
+
+                // Draw GAME underneath START.
+                if (game_inside_pipe[1] &&
+                    game_pixel[3])
+
+                    rgb_game = game_pixel[2:0];
 
             end
 
@@ -726,7 +743,9 @@ module game_graphics #(
 
                 rgb_game = BLACK;
 
-                if (game_inside_pipe[1] && game_pixel[3])
+                if (game_inside_pipe[1] &&
+                    game_pixel[3])
+
                     rgb_game = game_pixel[2:0];
 
             end
@@ -739,21 +758,28 @@ module game_graphics #(
                 if (playing_pipe[5]) begin
 
                     // Player 1.
-                    if (p1_inside_pipe[1] && p1_pixel[3])
+                    if (p1_inside_pipe[1] &&
+                        p1_pixel[3])
+
                         rgb_game = p1_pixel[2:0];
 
                     // Player 2.
-                    if (p2_inside_pipe[1] && p2_pixel[3])
+                    if (p2_inside_pipe[1] &&
+                        p2_pixel[3])
+
                         rgb_game = p2_pixel[2:0];
 
-                    // Puck.
-                    if (puck_inside_pipe[1] && puck_pixel[3])
-                        rgb_game = puck_pixel[2:0];
+                    // Solid white puck.
+                    if (puck_inside_pipe[1] &&
+                        puck_pixel[3])
 
-                    // START overlay appears on top of gameplay.
+                        rgb_game = WHITE;
+
+                    // START overlay during gameplay.
                     if (start_overlay_pipe[5] &&
                         start_inside_pipe[1] &&
                         start_pixel[3])
+
                         rgb_game = start_pixel[2:0];
 
                 end
@@ -765,6 +791,8 @@ module game_graphics #(
     end
 
 endmodule
+
+
 
 
 // ==============================================
