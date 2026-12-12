@@ -29,40 +29,29 @@ module game_graphics #(
 
     input logic show_start_overlay,
 
+    input logic [3:0] p1_score,
+    input logic [3:0] p2_score,
+
     output logic [2:0] rgb_game
 );
 
     // ==========================================
-    // 1. GAME STATES AND MENU DIMENSIONS
+    // 1. GAME STATES
     // ==========================================
 
     localparam logic [2:0] START     = 3'b000;
     localparam logic [2:0] PLAY      = 3'b001;
     localparam logic [2:0] GAME_OVER = 3'b010;
 
-    localparam int START_WIDTH  = 306;
-    localparam int START_HEIGHT = 108;
-
-    localparam int GAME_WIDTH  = 248;
-    localparam int GAME_HEIGHT = 118;
-
-    // Centered image positions
-    // Original positions from the 640x480 artwork.
-    localparam int START_LEFT = 155;
-    localparam int START_TOP  = 168;
-
-    localparam int GAME_LEFT = 190;
-    localparam int GAME_TOP  = 54;
-    
-    // ==========================================
-    // 2. TABLE COLORS AND DIMENSIONS
-    // ==========================================
-
     localparam logic [2:0] BLACK = 3'b000;
     localparam logic [2:0] WHITE = 3'b111;
     localparam logic [2:0] CYAN  = 3'b011;
     localparam logic [2:0] RED   = 3'b100;
     localparam logic [2:0] BLUE  = 3'b001;
+
+    // ==========================================
+    // 2. TABLE DIMENSIONS
+    // ==========================================
 
     localparam int BORDER_WIDTH = 4;
 
@@ -102,7 +91,7 @@ module game_graphics #(
         pixel_y < SCREEN_HEIGHT;
 
     // ==========================================
-    // 3. TABLE STAGE 1: COORDINATE DISTANCES
+    // 3. TABLE STAGE 1
     // ==========================================
 
     logic [9:0] dx_t1, dy_t1;
@@ -126,7 +115,7 @@ module game_graphics #(
     end
 
     // ==========================================
-    // 4. TABLE STAGE 2: GEOMETRY
+    // 4. TABLE STAGE 2
     // ==========================================
 
     logic [10:0] sum_t2;
@@ -163,7 +152,6 @@ module game_graphics #(
         sum_t2 <= {1'b0,dx_t1} +
                   {1'b0,dy_t1};
 
-        // Thick outer borders.
         outer_h_t2 <=
             y_t1 < BORDER_WIDTH ||
             y_t1 >= SCREEN_HEIGHT-BORDER_WIDTH;
@@ -172,17 +160,14 @@ module game_graphics #(
             x_t1 < BORDER_WIDTH ||
             x_t1 >= SCREEN_WIDTH-BORDER_WIDTH;
 
-        // Thin decorative inner borders.
         inner_t2 <=
             x_t1 == 12 ||
             x_t1 == SCREEN_WIDTH-13 ||
             y_t1 == 12 ||
             y_t1 == SCREEN_HEIGHT-13;
 
-        // Dashed center line.
         dash_t2 <= dx_t1 <= 1 && y_t1[3];
 
-        // Goal opening depends on level.
         goal_t2 <= small_goal_t1 ?
             (y_t1 >= GT_SMALL &&
              y_t1 < GB_SMALL) :
@@ -191,18 +176,14 @@ module game_graphics #(
 
         left_t2 <= x_t1 < 28;
 
-        right_t2 <=
-            x_t1 >= SCREEN_WIDTH-28;
+        right_t2 <= x_t1 >= SCREEN_WIDTH-28;
 
-        // Colored goal outlines.
         left_line_t2 <=
             x_t1 >= 24 || goal_edge;
 
         right_line_t2 <=
-            x_t1 < SCREEN_WIDTH-24 ||
-            goal_edge;
+            x_t1 < SCREEN_WIDTH-24 || goal_edge;
 
-        // Player 1 faceoff marking.
         face1_t2 <=
             (
                 x_t1 >= SCREEN_WIDTH/4-14 &&
@@ -215,7 +196,6 @@ module game_graphics #(
                 dy_t1 <= 14
             );
 
-        // Player 2 faceoff marking.
         face2_t2 <=
             (
                 x_t1 >= 3*SCREEN_WIDTH/4-14 &&
@@ -231,28 +211,10 @@ module game_graphics #(
     end
 
     // ==========================================
-    // 5. TABLE STAGE 3: BACKGROUND COLOR
+    // 5. TABLE STAGE 3
     // ==========================================
 
-    logic ring;
-    logic center_dot;
-
     logic [2:0] table_rgb;
-
-    assign ring =
-        dx_t2 <= 68 &&
-        dy_t2 <= 68 &&
-        sum_t2 <= 96 &&
-        !(
-            dx_t2 <= 65 &&
-            dy_t2 <= 65 &&
-            sum_t2 <= 92
-        );
-
-    assign center_dot =
-        dx_t2 <= 4 &&
-        dy_t2 <= 4 &&
-        sum_t2 <= 6;
 
     always_comb begin
 
@@ -271,12 +233,10 @@ module game_graphics #(
             table_rgb = CYAN;
 
         if (goal_t2 && left_t2)
-            table_rgb = left_line_t2 ?
-                        RED : BLACK;
+            table_rgb = left_line_t2 ? RED : BLACK;
 
         if (goal_t2 && right_t2)
-            table_rgb = right_line_t2 ?
-                        BLUE : BLACK;
+            table_rgb = right_line_t2 ? BLUE : BLACK;
 
         if (goal_t2 && outer_v_t2)
             table_rgb = BLACK;
@@ -284,14 +244,13 @@ module game_graphics #(
     end
 
     // ==========================================
-    // 6. BACKGROUND AND STATE PIPELINE
+    // 6. GAME STATE AND TABLE PIPELINE
     // ==========================================
 
     logic [5:0] visible_pipe = 6'b0;
     logic [5:0] playing_pipe = 6'b0;
     logic [5:0] waiting_pipe = 6'b0;
     logic [5:0] game_over_pipe = 6'b0;
-    logic [5:0] start_overlay_pipe = 6'b0;
 
     logic [2:0] table_pipe [2:5];
 
@@ -300,28 +259,19 @@ module game_graphics #(
     always_ff @(posedge clk) begin
 
         visible_pipe <= {
-            visible_pipe[4:0],
-            visible
+            visible_pipe[4:0], visible
         };
 
         playing_pipe <= {
-            playing_pipe[4:0],
-            (game_state == PLAY)
+            playing_pipe[4:0], (game_state == PLAY)
         };
 
         waiting_pipe <= {
-            waiting_pipe[4:0],
-            (game_state == START)
+            waiting_pipe[4:0], (game_state == START)
         };
 
         game_over_pipe <= {
-            game_over_pipe[4:0],
-            (game_state == GAME_OVER)
-        };
-
-        start_overlay_pipe <= {
-            start_overlay_pipe[4:0],
-            show_start_overlay
+            game_over_pipe[4:0], (game_state == GAME_OVER)
         };
 
         table_pipe[2] <= table_rgb;
@@ -332,7 +282,7 @@ module game_graphics #(
     end
 
     // ==========================================
-    // 7. SPRITE STAGE 1: TOP-LEFT COORDINATES
+    // 7. SPRITE STAGE 1
     // ==========================================
 
     logic signed [12:0] px_s1, py_s1;
@@ -351,8 +301,8 @@ module game_graphics #(
 
     always_ff @(posedge clk) begin
 
-        px_s1 <= $signed({1'b0, pixel_x});
-        py_s1 <= $signed({1'b0, pixel_y});
+        px_s1 <= $signed({1'b0,pixel_x});
+        py_s1 <= $signed({1'b0,pixel_y});
 
         p1_left_s1 <=
             $signed({1'b0,p1_x}) - paddle_radius;
@@ -375,7 +325,7 @@ module game_graphics #(
     end
 
     // ==========================================
-    // 8. SPRITE STAGE 2: RELATIVE COORDINATES
+    // 8. SPRITE STAGE 2
     // ==========================================
 
     logic signed [12:0] p1_dx_s2, p1_dy_s2;
@@ -404,7 +354,7 @@ module game_graphics #(
     end
 
     // ==========================================
-    // 9. SPRITE STAGE 3: BOUNDARY CHECKS
+    // 9. SPRITE STAGE 3
     // ==========================================
 
     logic p1_inside_s3;
@@ -452,7 +402,7 @@ module game_graphics #(
     end
 
     // ==========================================
-    // 10. SPRITE STAGE 4: PADDLE SCALING
+    // 10. SPRITE STAGE 4
     // ==========================================
 
     logic [5:0] p1_local_x, p1_local_y;
@@ -472,17 +422,11 @@ module game_graphics #(
 
         if (small_s3) begin
 
-            p1_local_x <=
-                p1_x_s3 + (p1_x_s3 >> 1);
+            p1_local_x <= p1_x_s3 + (p1_x_s3 >> 1);
+            p1_local_y <= p1_y_s3 + (p1_y_s3 >> 1);
 
-            p1_local_y <=
-                p1_y_s3 + (p1_y_s3 >> 1);
-
-            p2_local_x <=
-                p2_x_s3 + (p2_x_s3 >> 1);
-
-            p2_local_y <=
-                p2_y_s3 + (p2_y_s3 >> 1);
+            p2_local_x <= p2_x_s3 + (p2_x_s3 >> 1);
+            p2_local_y <= p2_y_s3 + (p2_y_s3 >> 1);
 
         end
         else begin
@@ -501,94 +445,12 @@ module game_graphics #(
     end
 
     // ==========================================
-    // 11. SPRITE PIXEL SIGNALS
+    // 11. GAMEPLAY SPRITE ROMS
     // ==========================================
 
     logic [3:0] p1_pixel;
     logic [3:0] p2_pixel;
     logic [3:0] puck_pixel;
-
-    logic [3:0] start_pixel;
-    logic [3:0] game_pixel;
-
-    // ==========================================
-    // 12. START AND GAME IMAGE COORDINATE PIPELINE
-    // ==========================================
-
-    // Stage 2: calculate image-relative coordinates.
-    logic signed [12:0] start_dx_s2;
-    logic signed [12:0] start_dy_s2;
-
-    logic signed [12:0] game_dx_s2;
-    logic signed [12:0] game_dy_s2;
-
-    always_ff @(posedge clk) begin
-
-        start_dx_s2 <= px_s1 - START_LEFT;
-        start_dy_s2 <= py_s1 - START_TOP;
-
-        game_dx_s2 <= px_s1 - GAME_LEFT;
-        game_dy_s2 <= py_s1 - GAME_TOP;
-
-    end
-
-    // Stage 3: check boundaries and prepare local coordinates.
-    logic start_inside_s3;
-    logic game_inside_s3;
-
-    logic [8:0] start_x_s3;
-    logic [6:0] start_y_s3;
-
-    logic [7:0] game_x_s3;
-    logic [6:0] game_y_s3;
-
-    always_ff @(posedge clk) begin
-
-        start_inside_s3 <=
-            (start_dx_s2 >= 0) &&
-            (start_dx_s2 < START_WIDTH) &&
-            (start_dy_s2 >= 0) &&
-            (start_dy_s2 < START_HEIGHT);
-
-        game_inside_s3 <=
-            (game_dx_s2 >= 0) &&
-            (game_dx_s2 < GAME_WIDTH) &&
-            (game_dy_s2 >= 0) &&
-            (game_dy_s2 < GAME_HEIGHT);
-
-        start_x_s3 <= start_dx_s2[8:0];
-        start_y_s3 <= start_dy_s2[6:0];
-
-        game_x_s3 <= game_dx_s2[7:0];
-        game_y_s3 <= game_dy_s2[6:0];
-    end
-
-    // Stage 4: register local coordinates and boundary flags.
-    logic [8:0] start_local_x;
-    logic [6:0] start_local_y;
-
-    logic [7:0] game_local_x;
-    logic [6:0] game_local_y;
-
-    logic start_inside_s4;
-    logic game_inside_s4;
-
-    always_ff @(posedge clk) begin
-
-        start_local_x <= start_x_s3;
-        start_local_y <= start_y_s3;
-
-        game_local_x <= game_x_s3;
-        game_local_y <= game_y_s3;
-
-        start_inside_s4 <= start_inside_s3;
-        game_inside_s4 <= game_inside_s3;
-
-    end
-
-    // ==========================================
-    // 13. PLAYER 1 SPRITE ROM
-    // ==========================================
 
     sprite_rom #(
         .WIDTH(48),
@@ -601,10 +463,6 @@ module game_graphics #(
         .pixel(p1_pixel)
     );
 
-    // ==========================================
-    // 14. PLAYER 2 SPRITE ROM
-    // ==========================================
-
     sprite_rom #(
         .WIDTH(48),
         .HEIGHT(48),
@@ -615,10 +473,6 @@ module game_graphics #(
         .y(p2_local_y),
         .pixel(p2_pixel)
     );
-
-    // ==========================================
-    // 15. PUCK SPRITE ROM
-    // ==========================================
 
     sprite_rom #(
         .WIDTH(16),
@@ -632,44 +486,391 @@ module game_graphics #(
     );
 
     // ==========================================
-    // 16. START IMAGE ROM
+    // 12. RETRO FONT
     // ==========================================
-    sprite_rom #(
-        .WIDTH(306),
-        .HEIGHT(108),
-        .FILE_NAME("start.mem")
-    ) start_rom (
-        .clk(clk),
-        .x(start_local_x),
-        .y(start_local_y),
-        .pixel(start_pixel)
+
+    function automatic [14:0] font3x5(input logic [7:0] c);
+        begin
+            case (c)
+                "A": font3x5 = 15'b111_101_111_101_101;
+                "B": font3x5 = 15'b110_101_110_101_110;
+                "C": font3x5 = 15'b111_100_100_100_111;
+                "D": font3x5 = 15'b110_101_101_101_110;
+                "E": font3x5 = 15'b111_100_110_100_111;
+                "F": font3x5 = 15'b111_100_110_100_100;
+                "G": font3x5 = 15'b111_100_101_101_111;
+                "H": font3x5 = 15'b101_101_111_101_101;
+                "I": font3x5 = 15'b111_010_010_010_111;
+                "J": font3x5 = 15'b001_001_001_101_111;
+                "K": font3x5 = 15'b101_101_110_101_101;
+                "L": font3x5 = 15'b100_100_100_100_111;
+                "M": font3x5 = 15'b101_111_111_101_101;
+                "N": font3x5 = 15'b101_111_111_111_101;
+                "O": font3x5 = 15'b111_101_101_101_111;
+                "P": font3x5 = 15'b110_101_110_100_100;
+                "Q": font3x5 = 15'b111_101_101_111_001;
+                "R": font3x5 = 15'b110_101_110_101_101;
+                "S": font3x5 = 15'b111_100_111_001_110;
+                "T": font3x5 = 15'b111_010_010_010_010;
+                "U": font3x5 = 15'b101_101_101_101_111;
+                "V": font3x5 = 15'b101_101_101_101_010;
+                "W": font3x5 = 15'b101_101_111_111_101;
+                "X": font3x5 = 15'b101_101_010_101_101;
+                "Y": font3x5 = 15'b101_101_010_010_010;
+                "Z": font3x5 = 15'b111_001_010_100_111;
+
+                "0": font3x5 = 15'b111_101_101_101_111;
+                "1": font3x5 = 15'b010_110_010_010_111;
+                "2": font3x5 = 15'b110_001_111_100_111;
+                "3": font3x5 = 15'b110_001_111_001_110;
+                "4": font3x5 = 15'b101_101_111_001_001;
+                "5": font3x5 = 15'b111_100_110_001_110;
+                "6": font3x5 = 15'b011_100_111_101_111;
+                "7": font3x5 = 15'b111_001_010_010_010;
+                "8": font3x5 = 15'b111_101_111_101_111;
+                "9": font3x5 = 15'b111_101_111_001_110;
+
+                "!": font3x5 = 15'b010_010_010_000_010;
+
+                default: font3x5 = 15'b0;
+            endcase
+        end
+    endfunction
+
+    // ==========================================
+    // 13. TEXT CHARACTER SELECTION
+    // ==========================================
+
+    // Modes:
+    // 0 = AIR HOCKEY
+    // 1 = PRESS START
+    // 2 = START!
+    // 3 = GAME OVER
+    // 4 = PLAYER 1
+    // 5 = PLAYER 2
+    // 6 = PLAYER 1 SCORE
+    // 7 = PLAYER 2 SCORE
+
+    function automatic [7:0] text_character(
+        input integer mode,
+        input integer index,
+        input logic [3:0] score1,
+        input logic [3:0] score2
+    );
+        begin
+
+            text_character = " ";
+
+            case (mode)
+
+                0: case(index)
+                    0:text_character="A";
+                    1:text_character="I";
+                    2:text_character="R";
+                    4:text_character="H";
+                    5:text_character="O";
+                    6:text_character="C";
+                    7:text_character="K";
+                    8:text_character="E";
+                    9:text_character="Y";
+                    default:text_character=" ";
+                endcase
+
+                1: case(index)
+                    0:text_character="P";
+                    1:text_character="R";
+                    2:text_character="E";
+                    3:text_character="S";
+                    4:text_character="S";
+                    6:text_character="S";
+                    7:text_character="T";
+                    8:text_character="A";
+                    9:text_character="R";
+                    10:text_character="T";
+                    default:text_character=" ";
+                endcase
+
+                2: case(index)
+                    0:text_character="S";
+                    1:text_character="T";
+                    2:text_character="A";
+                    3:text_character="R";
+                    4:text_character="T";
+                    5:text_character="!";
+                    default:text_character=" ";
+                endcase
+
+                3: case(index)
+                    0:text_character="G";
+                    1:text_character="A";
+                    2:text_character="M";
+                    3:text_character="E";
+                    5:text_character="O";
+                    6:text_character="V";
+                    7:text_character="E";
+                    8:text_character="R";
+                    default:text_character=" ";
+                endcase
+
+                4: case(index)
+                    0:text_character="P";
+                    1:text_character="L";
+                    2:text_character="A";
+                    3:text_character="Y";
+                    4:text_character="E";
+                    5:text_character="R";
+                    7:text_character="1";
+                    default:text_character=" ";
+                endcase
+
+                5: case(index)
+                    0:text_character="P";
+                    1:text_character="L";
+                    2:text_character="A";
+                    3:text_character="Y";
+                    4:text_character="E";
+                    5:text_character="R";
+                    7:text_character="2";
+                    default:text_character=" ";
+                endcase
+
+                6: text_character = 8'h30 + {4'b0000,score1};
+                7: text_character = 8'h30 + {4'b0000,score2};
+
+                default: text_character = " ";
+
+            endcase
+        end
+    endfunction
+
+    // ==========================================
+    // 14. TEXT PIXEL GENERATOR
+    // ==========================================
+
+    function automatic logic draw_text(
+        input integer px,
+        input integer py,
+        input integer left_edge,
+        input integer top_edge,
+        input integer scale,
+        input integer mode,
+        input integer character_count,
+        input logic [3:0] score1,
+        input logic [3:0] score2
     );
 
+        integer relative_x;
+        integer relative_y;
+        integer char_index;
+        integer char_x;
+        integer char_y;
+        integer bit_index;
+
+        reg [14:0] character_bitmap;
+        reg [7:0] character_code;
+
+        begin
+
+            draw_text = 1'b0;
+
+            relative_x = px-left_edge;
+            relative_y = py-top_edge;
+
+            if (relative_x >= 0 &&
+                relative_y >= 0 &&
+                relative_y < 5*scale &&
+                relative_x < character_count*4*scale) begin
+
+                char_index = relative_x/(4*scale);
+                char_x = (relative_x%(4*scale))/scale;
+                char_y = relative_y/scale;
+
+                if (char_x < 3 && char_index < character_count) begin
+
+                    character_code =
+                        text_character(mode,char_index,score1,score2);
+
+                    character_bitmap = font3x5(character_code);
+
+                    bit_index = 14-char_y*3-char_x;
+
+                    draw_text = character_bitmap[bit_index];
+
+                end
+            end
+        end
+    endfunction
+
     // ==========================================
-    // 17. GAME IMAGE ROM
+    // 15. TEXT RENDERING
     // ==========================================
 
-    sprite_rom #(
-        .WIDTH(248),
-        .HEIGHT(118),
-        .FILE_NAME("game.mem")
-    ) game_rom (
-        .clk(clk),
-        .x(game_local_x),
-        .y(game_local_y),
-        .pixel(game_pixel)
-    );
+    logic text_active_now;
+    logic [2:0] text_color_now;
+
+    always_comb begin
+
+        text_active_now = 1'b0;
+        text_color_now = BLACK;
+
+        // --------------------------------------
+        // WAITING SCREEN
+        // --------------------------------------
+
+        if (game_state == START) begin
+
+            // AIR HOCKEY title.
+            if (draw_text(
+                pixel_x,pixel_y,
+                160,100,8,0,10,
+                p1_score,p2_score
+            )) begin
+                text_active_now = 1'b1;
+                text_color_now = CYAN;
+            end
+
+            // PRESS START.
+            if (draw_text(
+                pixel_x,pixel_y,
+                144,265,8,1,11,
+                p1_score,p2_score
+            )) begin
+                text_active_now = 1'b1;
+                text_color_now = WHITE;
+            end
+
+            // Button border.
+            if (pixel_x >= 125 && pixel_x <= 515 &&
+                pixel_y >= 245 && pixel_y <= 325 &&
+                (pixel_x < 129 || pixel_x > 511 ||
+                 pixel_y < 249 || pixel_y > 321)) begin
+
+                text_active_now = 1'b1;
+                text_color_now = CYAN;
+
+            end
+
+        end
+
+        // --------------------------------------
+        // START! OVERLAY
+        // --------------------------------------
+
+        else if (game_state == PLAY && show_start_overlay) begin
+
+            if (draw_text(
+                pixel_x,pixel_y,
+                128,200,16,2,6,
+                p1_score,p2_score
+            )) begin
+
+                text_active_now = 1'b1;
+                text_color_now = WHITE;
+
+            end
+
+        end
+
+        // --------------------------------------
+        // GAME OVER SCREEN
+        // --------------------------------------
+
+        else if (game_state == GAME_OVER) begin
+
+            // GAME OVER title.
+            if (draw_text(
+                pixel_x,pixel_y,
+                104,45,16,3,9,
+                p1_score,p2_score
+            )) begin
+
+                text_active_now = 1'b1;
+                text_color_now = RED;
+
+            end
+
+            // Player 1 label.
+            if (draw_text(
+                pixel_x,pixel_y,
+                75,190,5,4,8,
+                p1_score,p2_score
+            )) begin
+
+                text_active_now = 1'b1;
+                text_color_now = CYAN;
+
+            end
+
+            // Player 2 label.
+            if (draw_text(
+                pixel_x,pixel_y,
+                435,190,5,5,8,
+                p1_score,p2_score
+            )) begin
+
+                text_active_now = 1'b1;
+                text_color_now = RED;
+
+            end
+
+            // Player 1 score.
+            if (draw_text(
+                pixel_x,pixel_y,
+                215,270,20,6,1,
+                p1_score,p2_score
+            )) begin
+
+                text_active_now = 1'b1;
+                text_color_now = WHITE;
+
+            end
+
+            // Player 2 score.
+            if (draw_text(
+                pixel_x,pixel_y,
+                375,270,20,7,1,
+                p1_score,p2_score
+            )) begin
+
+                text_active_now = 1'b1;
+                text_color_now = WHITE;
+
+            end
+
+        end
+
+    end
 
     // ==========================================
-    // 18. SPRITE PIPELINE ALIGNMENT
+    // 16. TEXT PIPELINE
+    // ==========================================
+
+    logic [5:0] text_active_pipe = 6'b0;
+    logic [2:0] text_color_pipe [0:5];
+
+    integer text_i;
+
+    always_ff @(posedge clk) begin
+
+        text_active_pipe <= {
+            text_active_pipe[4:0],
+            text_active_now
+        };
+
+        text_color_pipe[0] <= text_color_now;
+
+        for (text_i=1; text_i<6; text_i=text_i+1)
+            text_color_pipe[text_i] <= text_color_pipe[text_i-1];
+
+    end
+
+    // ==========================================
+    // 17. SPRITE PIPELINE ALIGNMENT
     // ==========================================
 
     logic [1:0] p1_inside_pipe = 2'b00;
     logic [1:0] p2_inside_pipe = 2'b00;
     logic [1:0] puck_inside_pipe = 2'b00;
-
-    logic [1:0] start_inside_pipe = 2'b00;
-    logic [1:0] game_inside_pipe = 2'b00;
 
     always_ff @(posedge clk) begin
 
@@ -688,24 +889,10 @@ module game_graphics #(
             puck_inside_s4
         };
 
-        start_inside_pipe <= {
-            start_inside_pipe[0],
-            start_inside_s4
-        };
-
-        game_inside_pipe <= {
-            game_inside_pipe[0],
-            game_inside_s4
-        };
-
     end
 
     // ==========================================
-    // 19. FINAL GAME GRAPHICS OUTPUT
-    // ==========================================
-
-        // ==========================================
-    // 19. FINAL GAME GRAPHICS OUTPUT
+    // 18. FINAL GRAPHICS OUTPUT
     // ==========================================
 
     always_comb begin
@@ -714,80 +901,40 @@ module game_graphics #(
 
         if (visible_pipe[5]) begin
 
-            // START waiting screen.
-            if (waiting_pipe[5]) begin
+            // Waiting and game-over screens use black backgrounds.
+            if (waiting_pipe[5] || game_over_pipe[5]) begin
 
                 rgb_game = BLACK;
 
-                // Draw START.
-                if (start_inside_pipe[1] &&
-                    start_pixel[3])
-
-                    rgb_game = start_pixel[2:0];
-
-                // Draw GAME underneath START.
-                if (game_inside_pipe[1] &&
-                    game_pixel[3])
-
-                    rgb_game = game_pixel[2:0];
-
             end
-
-            // GAME OVER screen.
-            else if (game_over_pipe[5]) begin
-
-                rgb_game = BLACK;
-
-                if (game_inside_pipe[1] &&
-                    game_pixel[3])
-
-                    rgb_game = game_pixel[2:0];
-
-            end
-
-            // Normal gameplay.
             else begin
 
                 rgb_game = table_pipe[5];
 
                 if (playing_pipe[5]) begin
 
-                    // Player 1.
-                    if (p1_inside_pipe[1] &&
-                        p1_pixel[3])
-
+                    if (p1_inside_pipe[1] && p1_pixel[3])
                         rgb_game = p1_pixel[2:0];
 
-                    // Player 2.
-                    if (p2_inside_pipe[1] &&
-                        p2_pixel[3])
-
+                    if (p2_inside_pipe[1] && p2_pixel[3])
                         rgb_game = p2_pixel[2:0];
 
-                    // Solid white puck.
-                    if (puck_inside_pipe[1] &&
-                        puck_pixel[3])
-
+                    if (puck_inside_pipe[1] && puck_pixel[3])
                         rgb_game = WHITE;
-
-                    // START overlay during gameplay.
-                    if (start_overlay_pipe[5] &&
-                        start_inside_pipe[1] &&
-                        start_pixel[3])
-
-                        rgb_game = start_pixel[2:0];
 
                 end
 
             end
+
+            // Text appears on top of the background and sprites.
+            if (text_active_pipe[5])
+                rgb_game = text_color_pipe[5];
 
         end
 
     end
 
 endmodule
-
-
 
 
 // ==============================================
@@ -807,7 +954,7 @@ module sprite_rom #(
     output logic [3:0] pixel
 );
 
-    localparam int DEPTH = WIDTH * HEIGHT;
+    localparam int DEPTH = WIDTH*HEIGHT;
     localparam int ADDR_WIDTH = $clog2(DEPTH);
 
     logic [3:0] memory [0:DEPTH-1];
@@ -821,41 +968,33 @@ module sprite_rom #(
     assign y_ext = y;
 
     initial begin
-        $readmemh(FILE_NAME, memory);
+        $readmemh(FILE_NAME,memory);
     end
 
-    // ROM STAGE 1: calculate memory address.
     always_ff @(posedge clk) begin
 
-        valid_address <=
-            (x < WIDTH && y < HEIGHT);
+        valid_address <= (x < WIDTH && y < HEIGHT);
 
         if (WIDTH == 48)
-
             address <=
                 (y_ext << 5) +
                 (y_ext << 4) +
                 x_ext;
 
         else if (WIDTH == 16)
-
             address <=
                 (y_ext << 4) +
                 x_ext;
 
         else
-
-            address <=
-                y_ext * WIDTH + x_ext;
+            address <= y_ext*WIDTH+x_ext;
 
     end
 
-    // ROM STAGE 2: read pixel from memory.
     always_ff @(posedge clk) begin
 
         if (valid_address)
             pixel <= memory[address];
-
         else
             pixel <= 4'b0000;
 
