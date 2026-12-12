@@ -476,308 +476,376 @@ module game_graphics #(
     );
 
     // ==========================================
-    // 12. RETRO 3x5 FONT
+    // 12. RETRO FONT ROM
     // ==========================================
 
-    function automatic logic glyph_pixel(
-        input logic [7:0] character,
-        input logic [1:0] column,
-        input logic [2:0] row
+    function automatic logic [14:0] glyph_bitmap(
+        input logic [7:0] character
     );
-
-        logic [14:0] bitmap;
-        logic [2:0] row_bits;
-
         begin
-
             case (character)
 
-                "A": bitmap = 15'b111_101_111_101_101;
-                "E": bitmap = 15'b111_100_110_100_111;
-                "G": bitmap = 15'b111_100_101_101_111;
-                "M": bitmap = 15'b101_111_111_101_101;
-                "O": bitmap = 15'b111_101_101_101_111;
-                "P": bitmap = 15'b110_101_110_100_100;
-                "R": bitmap = 15'b110_101_110_101_101;
-                "S": bitmap = 15'b111_100_111_001_110;
-                "T": bitmap = 15'b111_010_010_010_010;
-                "V": bitmap = 15'b101_101_101_101_010;
-                "!": bitmap = 15'b010_010_010_000_010;
+                "A": glyph_bitmap = 15'b111_101_111_101_101;
+                "E": glyph_bitmap = 15'b111_100_110_100_111;
+                "G": glyph_bitmap = 15'b111_100_101_101_111;
+                "M": glyph_bitmap = 15'b101_111_111_101_101;
+                "O": glyph_bitmap = 15'b111_101_101_101_111;
+                "P": glyph_bitmap = 15'b110_101_110_100_100;
+                "R": glyph_bitmap = 15'b110_101_110_101_101;
+                "S": glyph_bitmap = 15'b111_100_111_001_110;
+                "T": glyph_bitmap = 15'b111_010_010_010_010;
+                "V": glyph_bitmap = 15'b101_101_101_101_010;
+                "!": glyph_bitmap = 15'b010_010_010_000_010;
 
-                default: bitmap = 15'b000_000_000_000_000;
-
-            endcase
-
-            case (row)
-
-                0: row_bits = bitmap[14:12];
-                1: row_bits = bitmap[11:9];
-                2: row_bits = bitmap[8:6];
-                3: row_bits = bitmap[5:3];
-                4: row_bits = bitmap[2:0];
-
-                default: row_bits = 3'b000;
+                default:
+                    glyph_bitmap = 15'b0;
 
             endcase
-
-            case (column)
-
-                0: glyph_pixel = row_bits[2];
-                1: glyph_pixel = row_bits[1];
-                2: glyph_pixel = row_bits[0];
-
-                default: glyph_pixel = 1'b0;
-
-            endcase
-
         end
-
     endfunction
 
     // ==========================================
-    // 13. TEXT CHARACTER SELECTION
+    // 13. PIPELINED TEXT RENDERING
     // ==========================================
 
-    logic text_pixel;
+    // ------------------------------------------
+    // STAGE 1: SELECT MESSAGE
+    // ------------------------------------------
 
-    logic [7:0] text_char;
-    logic [9:0] text_char_start;
+    logic [2:0] message_s1;
+    logic [9:0] text_x_s1;
+    logic [9:0] text_y_s1;
 
-    logic [1:0] text_column;
-    logic [2:0] text_row;
+    always_ff @(posedge clk) begin
 
-    logic [9:0] text_top;
+        message_s1 <= 3'd0;
 
-    logic text_enabled;
+        text_x_s1 <= pixel_x;
+        text_y_s1 <= pixel_y;
 
-    always_comb begin
-
-        text_pixel = 1'b0;
-
-        text_char = " ";
-        text_char_start = 0;
-
-        text_column = 0;
-        text_row = 0;
-        text_top = 0;
-
-        text_enabled = 1'b0;
-
-        // --------------------------------------
-        // START SCREEN: PRESS START
-        // 11 characters, centered
-        // --------------------------------------
+        // PRESS START.
 
         if (game_state == START &&
             pixel_x >= 188 && pixel_x < 452 &&
-            pixel_y >= 220 && pixel_y < 260) begin
+            pixel_y >= 220 && pixel_y < 260)
 
-            text_enabled = 1'b1;
-            text_top = 220;
+            message_s1 <= 3'd1;
 
-            if      (pixel_x < 212) begin
-                text_char = "P";
-                text_char_start = 188;
-            end
-            else if (pixel_x < 236) begin
-                text_char = "R";
-                text_char_start = 212;
-            end
-            else if (pixel_x < 260) begin
-                text_char = "E";
-                text_char_start = 236;
-            end
-            else if (pixel_x < 284) begin
-                text_char = "S";
-                text_char_start = 260;
-            end
-            else if (pixel_x < 308) begin
-                text_char = "S";
-                text_char_start = 284;
-            end
-            else if (pixel_x < 332) begin
-                text_char = " ";
-                text_char_start = 308;
-            end
-            else if (pixel_x < 356) begin
-                text_char = "S";
-                text_char_start = 332;
-            end
-            else if (pixel_x < 380) begin
-                text_char = "T";
-                text_char_start = 356;
-            end
-            else if (pixel_x < 404) begin
-                text_char = "A";
-                text_char_start = 380;
-            end
-            else if (pixel_x < 428) begin
-                text_char = "R";
-                text_char_start = 404;
-            end
-            else begin
-                text_char = "T";
-                text_char_start = 428;
-            end
-
-        end
-
-        // --------------------------------------
-        // PLAYING: START! OVERLAY
-        // Only shown during first 30 frames
-        // --------------------------------------
+        // START! overlay.
 
         else if (game_state == PLAY &&
                  show_start_overlay &&
                  pixel_x >= 248 && pixel_x < 392 &&
-                 pixel_y >= 220 && pixel_y < 260) begin
+                 pixel_y >= 220 && pixel_y < 260)
 
-            text_enabled = 1'b1;
-            text_top = 220;
+            message_s1 <= 3'd2;
 
-            if      (pixel_x < 272) begin
-                text_char = "S";
-                text_char_start = 248;
-            end
-            else if (pixel_x < 296) begin
-                text_char = "T";
-                text_char_start = 272;
-            end
-            else if (pixel_x < 320) begin
-                text_char = "A";
-                text_char_start = 296;
-            end
-            else if (pixel_x < 344) begin
-                text_char = "R";
-                text_char_start = 320;
-            end
-            else if (pixel_x < 368) begin
-                text_char = "T";
-                text_char_start = 344;
-            end
-            else begin
-                text_char = "!";
-                text_char_start = 368;
-            end
-
-        end
-
-        // --------------------------------------
-        // PLAYING: GAME TITLE AT TOP
-        // --------------------------------------
+        // GAME title.
 
         else if (game_state == PLAY &&
                  pixel_x >= 272 && pixel_x < 368 &&
-                 pixel_y >= 24 && pixel_y < 64) begin
+                 pixel_y >= 24 && pixel_y < 64)
 
-            text_enabled = 1'b1;
-            text_top = 24;
+            message_s1 <= 3'd3;
 
-            if      (pixel_x < 296) begin
-                text_char = "G";
-                text_char_start = 272;
-            end
-            else if (pixel_x < 320) begin
-                text_char = "A";
-                text_char_start = 296;
-            end
-            else if (pixel_x < 344) begin
-                text_char = "M";
-                text_char_start = 320;
-            end
-            else begin
-                text_char = "E";
-                text_char_start = 344;
-            end
-
-        end
-
-        // --------------------------------------
-        // GAME OVER: GAME OVER
-        // --------------------------------------
+        // GAME OVER.
 
         else if (game_state == GAME_OVER &&
                  pixel_x >= 212 && pixel_x < 428 &&
-                 pixel_y >= 220 && pixel_y < 260) begin
+                 pixel_y >= 220 && pixel_y < 260)
 
-            text_enabled = 1'b1;
-            text_top = 220;
+            message_s1 <= 3'd4;
 
-            if      (pixel_x < 236) begin
-                text_char = "G";
-                text_char_start = 212;
+    end
+
+    // ------------------------------------------
+    // STAGE 2: SELECT CHARACTER
+    // ------------------------------------------
+
+    logic [7:0] character_next;
+    logic [9:0] char_start_next;
+    logic [9:0] text_top_next;
+
+    always_comb begin
+
+        character_next = " ";
+        char_start_next = 10'd0;
+        text_top_next = 10'd220;
+
+        case (message_s1)
+
+            // PRESS START
+
+            3'd1: begin
+
+                if (text_x_s1 < 212) begin
+                    character_next = "P";
+                    char_start_next = 188;
+                end
+                else if (text_x_s1 < 236) begin
+                    character_next = "R";
+                    char_start_next = 212;
+                end
+                else if (text_x_s1 < 260) begin
+                    character_next = "E";
+                    char_start_next = 236;
+                end
+                else if (text_x_s1 < 284) begin
+                    character_next = "S";
+                    char_start_next = 260;
+                end
+                else if (text_x_s1 < 308) begin
+                    character_next = "S";
+                    char_start_next = 284;
+                end
+                else if (text_x_s1 < 332) begin
+                    character_next = " ";
+                    char_start_next = 308;
+                end
+                else if (text_x_s1 < 356) begin
+                    character_next = "S";
+                    char_start_next = 332;
+                end
+                else if (text_x_s1 < 380) begin
+                    character_next = "T";
+                    char_start_next = 356;
+                end
+                else if (text_x_s1 < 404) begin
+                    character_next = "A";
+                    char_start_next = 380;
+                end
+                else if (text_x_s1 < 428) begin
+                    character_next = "R";
+                    char_start_next = 404;
+                end
+                else begin
+                    character_next = "T";
+                    char_start_next = 428;
+                end
+
             end
-            else if (pixel_x < 260) begin
-                text_char = "A";
-                text_char_start = 236;
+
+            // START!
+
+            3'd2: begin
+
+                if (text_x_s1 < 272) begin
+                    character_next = "S";
+                    char_start_next = 248;
+                end
+                else if (text_x_s1 < 296) begin
+                    character_next = "T";
+                    char_start_next = 272;
+                end
+                else if (text_x_s1 < 320) begin
+                    character_next = "A";
+                    char_start_next = 296;
+                end
+                else if (text_x_s1 < 344) begin
+                    character_next = "R";
+                    char_start_next = 320;
+                end
+                else if (text_x_s1 < 368) begin
+                    character_next = "T";
+                    char_start_next = 344;
+                end
+                else begin
+                    character_next = "!";
+                    char_start_next = 368;
+                end
+
             end
-            else if (pixel_x < 284) begin
-                text_char = "M";
-                text_char_start = 260;
+
+            // GAME
+
+            3'd3: begin
+
+                text_top_next = 24;
+
+                if (text_x_s1 < 296) begin
+                    character_next = "G";
+                    char_start_next = 272;
+                end
+                else if (text_x_s1 < 320) begin
+                    character_next = "A";
+                    char_start_next = 296;
+                end
+                else if (text_x_s1 < 344) begin
+                    character_next = "M";
+                    char_start_next = 320;
+                end
+                else begin
+                    character_next = "E";
+                    char_start_next = 344;
+                end
+
             end
-            else if (pixel_x < 308) begin
-                text_char = "E";
-                text_char_start = 284;
+
+            // GAME OVER
+
+            3'd4: begin
+
+                if (text_x_s1 < 236) begin
+                    character_next = "G";
+                    char_start_next = 212;
+                end
+                else if (text_x_s1 < 260) begin
+                    character_next = "A";
+                    char_start_next = 236;
+                end
+                else if (text_x_s1 < 284) begin
+                    character_next = "M";
+                    char_start_next = 260;
+                end
+                else if (text_x_s1 < 308) begin
+                    character_next = "E";
+                    char_start_next = 284;
+                end
+                else if (text_x_s1 < 332) begin
+                    character_next = " ";
+                    char_start_next = 308;
+                end
+                else if (text_x_s1 < 356) begin
+                    character_next = "O";
+                    char_start_next = 332;
+                end
+                else if (text_x_s1 < 380) begin
+                    character_next = "V";
+                    char_start_next = 356;
+                end
+                else if (text_x_s1 < 404) begin
+                    character_next = "E";
+                    char_start_next = 380;
+                end
+                else begin
+                    character_next = "R";
+                    char_start_next = 404;
+                end
+
             end
-            else if (pixel_x < 332) begin
-                text_char = " ";
-                text_char_start = 308;
+
+            default: begin
+                character_next = " ";
+                char_start_next = 0;
+                text_top_next = 0;
             end
-            else if (pixel_x < 356) begin
-                text_char = "O";
-                text_char_start = 332;
-            end
-            else if (pixel_x < 380) begin
-                text_char = "V";
-                text_char_start = 356;
-            end
-            else if (pixel_x < 404) begin
-                text_char = "E";
-                text_char_start = 380;
-            end
-            else begin
-                text_char = "R";
-                text_char_start = 404;
-            end
+
+        endcase
+
+    end
+
+    logic [7:0] character_s2;
+
+    logic [9:0] text_x_s2;
+    logic [9:0] text_y_s2;
+
+    logic [9:0] char_start_s2;
+    logic [9:0] text_top_s2;
+
+    logic text_enabled_s2;
+
+    always_ff @(posedge clk) begin
+
+        character_s2 <= character_next;
+
+        text_x_s2 <= text_x_s1;
+        text_y_s2 <= text_y_s1;
+
+        char_start_s2 <= char_start_next;
+        text_top_s2 <= text_top_next;
+
+        text_enabled_s2 <= (message_s1 != 0);
+
+    end
+
+    // ------------------------------------------
+    // STAGE 3: RELATIVE COORDINATES AND FONT
+    // ------------------------------------------
+
+    logic [4:0] text_dx_s3;
+    logic [5:0] text_dy_s3;
+
+    logic [14:0] bitmap_s3;
+    logic text_enabled_s3;
+
+    always_ff @(posedge clk) begin
+
+        text_dx_s3 <= text_x_s2 - char_start_s2;
+        text_dy_s3 <= text_y_s2 - text_top_s2;
+
+        bitmap_s3 <= glyph_bitmap(character_s2);
+
+        text_enabled_s3 <= text_enabled_s2;
+
+    end
+
+    // ------------------------------------------
+    // STAGE 4: SELECT FONT ROW
+    // ------------------------------------------
+
+    logic [2:0] row_bits_s4;
+    logic [1:0] column_s4;
+
+    logic text_enabled_s4;
+
+    always_ff @(posedge clk) begin
+
+        column_s4 <= text_dx_s3[4:3];
+
+        text_enabled_s4 <= text_enabled_s3;
+
+        case (text_dy_s3[5:3])
+
+            3'd0: row_bits_s4 <= bitmap_s3[14:12];
+            3'd1: row_bits_s4 <= bitmap_s3[11:9];
+            3'd2: row_bits_s4 <= bitmap_s3[8:6];
+            3'd3: row_bits_s4 <= bitmap_s3[5:3];
+            3'd4: row_bits_s4 <= bitmap_s3[2:0];
+
+            default: row_bits_s4 <= 3'b000;
+
+        endcase
+
+    end
+
+    // ------------------------------------------
+    // STAGE 5: SELECT FONT PIXEL
+    // ------------------------------------------
+
+    logic text_pixel_s5;
+
+    always_ff @(posedge clk) begin
+
+        if (text_enabled_s4) begin
+
+            case (column_s4)
+
+                2'd0: text_pixel_s5 <= row_bits_s4[2];
+                2'd1: text_pixel_s5 <= row_bits_s4[1];
+                2'd2: text_pixel_s5 <= row_bits_s4[0];
+
+                default: text_pixel_s5 <= 1'b0;
+
+            endcase
 
         end
+        else begin
 
-        // --------------------------------------
-        // Calculate the pixel within the glyph
-        // Each glyph pixel is enlarged 8 times.
-        // Shifts replace division by 8.
-        // --------------------------------------
-
-        if (text_enabled) begin
-
-            text_column =
-                (pixel_x - text_char_start) >> 3;
-
-            text_row =
-                (pixel_y - text_top) >> 3;
-
-            text_pixel = glyph_pixel(
-                text_char,
-                text_column,
-                text_row
-            );
+            text_pixel_s5 <= 1'b0;
 
         end
 
     end
 
     // ==========================================
-    // 14. TEXT PIPELINE
+    // 14. FINAL TEXT PIPELINE STAGE
     // ==========================================
 
     logic [5:0] text_pipe = 6'b0;
 
     always_ff @(posedge clk) begin
 
-        text_pipe <= {
-            text_pipe[4:0],
-            text_pixel
-        };
+        text_pipe <= {text_pixel_s5, 5'b00000};
 
     end
 
