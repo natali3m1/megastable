@@ -485,387 +485,122 @@ module game_graphics #(
         .pixel(puck_pixel)
     );
 
+  
     // ==========================================
-    // 12. RETRO FONT
+    // 12. SMALL PRESS START FONT
     // ==========================================
 
-    function automatic [14:0] font3x5(input logic [7:0] c);
+    // Only six letters are needed:
+    // P, R, E, S, T, A
+    // This replaces the large multi-mode font.
+
+    function automatic [14:0] small_font(input logic [7:0] c);
         begin
             case (c)
-                "A": font3x5 = 15'b111_101_111_101_101;
-                "B": font3x5 = 15'b110_101_110_101_110;
-                "C": font3x5 = 15'b111_100_100_100_111;
-                "D": font3x5 = 15'b110_101_101_101_110;
-                "E": font3x5 = 15'b111_100_110_100_111;
-                "F": font3x5 = 15'b111_100_110_100_100;
-                "G": font3x5 = 15'b111_100_101_101_111;
-                "H": font3x5 = 15'b101_101_111_101_101;
-                "I": font3x5 = 15'b111_010_010_010_111;
-                "J": font3x5 = 15'b001_001_001_101_111;
-                "K": font3x5 = 15'b101_101_110_101_101;
-                "L": font3x5 = 15'b100_100_100_100_111;
-                "M": font3x5 = 15'b101_111_111_101_101;
-                "N": font3x5 = 15'b101_111_111_111_101;
-                "O": font3x5 = 15'b111_101_101_101_111;
-                "P": font3x5 = 15'b110_101_110_100_100;
-                "Q": font3x5 = 15'b111_101_101_111_001;
-                "R": font3x5 = 15'b110_101_110_101_101;
-                "S": font3x5 = 15'b111_100_111_001_110;
-                "T": font3x5 = 15'b111_010_010_010_010;
-                "U": font3x5 = 15'b101_101_101_101_111;
-                "V": font3x5 = 15'b101_101_101_101_010;
-                "W": font3x5 = 15'b101_101_111_111_101;
-                "X": font3x5 = 15'b101_101_010_101_101;
-                "Y": font3x5 = 15'b101_101_010_010_010;
-                "Z": font3x5 = 15'b111_001_010_100_111;
-
-                "0": font3x5 = 15'b111_101_101_101_111;
-                "1": font3x5 = 15'b010_110_010_010_111;
-                "2": font3x5 = 15'b110_001_111_100_111;
-                "3": font3x5 = 15'b110_001_111_001_110;
-                "4": font3x5 = 15'b101_101_111_001_001;
-                "5": font3x5 = 15'b111_100_110_001_110;
-                "6": font3x5 = 15'b011_100_111_101_111;
-                "7": font3x5 = 15'b111_001_010_010_010;
-                "8": font3x5 = 15'b111_101_111_101_111;
-                "9": font3x5 = 15'b111_101_111_001_110;
-
-                "!": font3x5 = 15'b010_010_010_000_010;
-
-                default: font3x5 = 15'b0;
+                "P": small_font = 15'b110_101_110_100_100;
+                "R": small_font = 15'b110_101_110_101_101;
+                "E": small_font = 15'b111_100_110_100_111;
+                "S": small_font = 15'b111_100_111_001_110;
+                "T": small_font = 15'b111_010_010_010_010;
+                "A": small_font = 15'b111_101_111_101_101;
+                default: small_font = 15'b000_000_000_000_000;
             endcase
         end
     endfunction
 
     // ==========================================
-    // 13. TEXT CHARACTER SELECTION
+    // 13. PRESS START PIXEL
     // ==========================================
 
-    // Modes:
-    // 0 = AIR HOCKEY
-    // 1 = PRESS START
-    // 2 = START!
-    // 3 = GAME OVER
-    // 4 = PLAYER 1
-    // 5 = PLAYER 2
-    // 6 = PLAYER 1 SCORE
-    // 7 = PLAYER 2 SCORE
+    logic press_start_pixel;
 
-    function automatic [7:0] text_character(
-        input integer mode,
-        input integer index,
-        input logic [3:0] score1,
-        input logic [3:0] score2
-    );
-        begin
+    logic [9:0] text_dx;
+    logic [9:0] text_dy;
 
-            text_character = " ";
+    logic [7:0] text_char;
+    logic [14:0] text_bitmap;
 
-            case (mode)
+    logic [3:0] text_char_index;
+    logic [1:0] text_char_x;
+    logic [2:0] text_char_y;
 
-                0: case(index)
-                    0:text_character="A";
-                    1:text_character="I";
-                    2:text_character="R";
-                    4:text_character="H";
-                    5:text_character="O";
-                    6:text_character="C";
-                    7:text_character="K";
-                    8:text_character="E";
-                    9:text_character="Y";
-                    default:text_character=" ";
-                endcase
-
-                1: case(index)
-                    0:text_character="P";
-                    1:text_character="R";
-                    2:text_character="E";
-                    3:text_character="S";
-                    4:text_character="S";
-                    6:text_character="S";
-                    7:text_character="T";
-                    8:text_character="A";
-                    9:text_character="R";
-                    10:text_character="T";
-                    default:text_character=" ";
-                endcase
-
-                2: case(index)
-                    0:text_character="S";
-                    1:text_character="T";
-                    2:text_character="A";
-                    3:text_character="R";
-                    4:text_character="T";
-                    5:text_character="!";
-                    default:text_character=" ";
-                endcase
-
-                3: case(index)
-                    0:text_character="G";
-                    1:text_character="A";
-                    2:text_character="M";
-                    3:text_character="E";
-                    5:text_character="O";
-                    6:text_character="V";
-                    7:text_character="E";
-                    8:text_character="R";
-                    default:text_character=" ";
-                endcase
-
-                4: case(index)
-                    0:text_character="P";
-                    1:text_character="L";
-                    2:text_character="A";
-                    3:text_character="Y";
-                    4:text_character="E";
-                    5:text_character="R";
-                    7:text_character="1";
-                    default:text_character=" ";
-                endcase
-
-                5: case(index)
-                    0:text_character="P";
-                    1:text_character="L";
-                    2:text_character="A";
-                    3:text_character="Y";
-                    4:text_character="E";
-                    5:text_character="R";
-                    7:text_character="2";
-                    default:text_character=" ";
-                endcase
-
-                6: text_character = 8'h30 + {4'b0000,score1};
-                7: text_character = 8'h30 + {4'b0000,score2};
-
-                default: text_character = " ";
-
-            endcase
-        end
-    endfunction
-
-    // ==========================================
-    // 14. TEXT PIXEL GENERATOR
-    // ==========================================
-
-    function automatic logic draw_text(
-        input integer px,
-        input integer py,
-        input integer left_edge,
-        input integer top_edge,
-        input integer scale,
-        input integer mode,
-        input integer character_count,
-        input logic [3:0] score1,
-        input logic [3:0] score2
-    );
-
-        integer relative_x;
-        integer relative_y;
-        integer char_index;
-        integer char_x;
-        integer char_y;
-        integer bit_index;
-
-        reg [14:0] character_bitmap;
-        reg [7:0] character_code;
-
-        begin
-
-            draw_text = 1'b0;
-
-            relative_x = px-left_edge;
-            relative_y = py-top_edge;
-
-            if (relative_x >= 0 &&
-                relative_y >= 0 &&
-                relative_y < 5*scale &&
-                relative_x < character_count*4*scale) begin
-
-                char_index = relative_x/(4*scale);
-                char_x = (relative_x%(4*scale))/scale;
-                char_y = relative_y/scale;
-
-                if (char_x < 3 && char_index < character_count) begin
-
-                    character_code =
-                        text_character(mode,char_index,score1,score2);
-
-                    character_bitmap = font3x5(character_code);
-
-                    bit_index = 14-char_y*3-char_x;
-
-                    draw_text = character_bitmap[bit_index];
-
-                end
-            end
-        end
-    endfunction
-
-    // ==========================================
-    // 15. TEXT RENDERING
-    // ==========================================
-
-    logic text_active_now;
-    logic [2:0] text_color_now;
+    logic [3:0] text_bit_index;
 
     always_comb begin
 
-        text_active_now = 1'b0;
-        text_color_now = BLACK;
+        press_start_pixel = 1'b0;
 
-        // --------------------------------------
-        // WAITING SCREEN
-        // --------------------------------------
+        text_dx = 0;
+        text_dy = 0;
 
-        if (game_state == START) begin
+        text_char = " ";
+        text_bitmap = 0;
 
-            // AIR HOCKEY title.
-            if (draw_text(
-                pixel_x,pixel_y,
-                160,100,8,0,10,
-                p1_score,p2_score
-            )) begin
-                text_active_now = 1'b1;
-                text_color_now = CYAN;
-            end
+        text_char_index = 0;
+        text_char_x = 0;
+        text_char_y = 0;
 
-            // PRESS START.
-            if (draw_text(
-                pixel_x,pixel_y,
-                144,265,8,1,11,
-                p1_score,p2_score
-            )) begin
-                text_active_now = 1'b1;
-                text_color_now = WHITE;
-            end
+        text_bit_index = 0;
 
-            // Button border.
-            if (pixel_x >= 125 && pixel_x <= 515 &&
-                pixel_y >= 245 && pixel_y <= 325 &&
-                (pixel_x < 129 || pixel_x > 511 ||
-                 pixel_y < 249 || pixel_y > 321)) begin
+        // PRESS START is centered on the table.
+        // Each character is 24 pixels wide and 40 high.
+        if (game_state == START &&
+            pixel_x >= 144 && pixel_x < 408 &&
+            pixel_y >= 220 && pixel_y < 260) begin
 
-                text_active_now = 1'b1;
-                text_color_now = CYAN;
+            text_dx = pixel_x - 144;
+            text_dy = pixel_y - 220;
 
-            end
+            text_char_index = text_dx / 24;
+            text_char_x = (text_dx % 24) / 8;
+            text_char_y = text_dy / 8;
 
-        end
+            case (text_char_index)
+                0:  text_char = "P";
+                1:  text_char = "R";
+                2:  text_char = "E";
+                3:  text_char = "S";
+                4:  text_char = "S";
+                5:  text_char = " ";
+                6:  text_char = "S";
+                7:  text_char = "T";
+                8:  text_char = "A";
+                9:  text_char = "R";
+                10: text_char = "T";
+                default: text_char = " ";
+            endcase
 
-        // --------------------------------------
-        // START! OVERLAY
-        // --------------------------------------
+            text_bitmap = small_font(text_char);
 
-        else if (game_state == PLAY && show_start_overlay) begin
+            text_bit_index =
+                14 - text_char_y * 3 - text_char_x;
 
-            if (draw_text(
-                pixel_x,pixel_y,
-                128,200,16,2,6,
-                p1_score,p2_score
-            )) begin
-
-                text_active_now = 1'b1;
-                text_color_now = WHITE;
-
-            end
-
-        end
-
-        // --------------------------------------
-        // GAME OVER SCREEN
-        // --------------------------------------
-
-        else if (game_state == GAME_OVER) begin
-
-            // GAME OVER title.
-            if (draw_text(
-                pixel_x,pixel_y,
-                104,45,16,3,9,
-                p1_score,p2_score
-            )) begin
-
-                text_active_now = 1'b1;
-                text_color_now = RED;
-
-            end
-
-            // Player 1 label.
-            if (draw_text(
-                pixel_x,pixel_y,
-                75,190,5,4,8,
-                p1_score,p2_score
-            )) begin
-
-                text_active_now = 1'b1;
-                text_color_now = CYAN;
-
-            end
-
-            // Player 2 label.
-            if (draw_text(
-                pixel_x,pixel_y,
-                435,190,5,5,8,
-                p1_score,p2_score
-            )) begin
-
-                text_active_now = 1'b1;
-                text_color_now = RED;
-
-            end
-
-            // Player 1 score.
-            if (draw_text(
-                pixel_x,pixel_y,
-                215,270,20,6,1,
-                p1_score,p2_score
-            )) begin
-
-                text_active_now = 1'b1;
-                text_color_now = WHITE;
-
-            end
-
-            // Player 2 score.
-            if (draw_text(
-                pixel_x,pixel_y,
-                375,270,20,7,1,
-                p1_score,p2_score
-            )) begin
-
-                text_active_now = 1'b1;
-                text_color_now = WHITE;
-
-            end
+            if (text_char_x < 3 &&
+                text_char_index < 11)
+                press_start_pixel =
+                    text_bitmap[text_bit_index];
 
         end
 
     end
 
     // ==========================================
-    // 16. TEXT PIPELINE
+    // 14. TEXT PIPELINE
     // ==========================================
 
-    logic [5:0] text_active_pipe = 6'b0;
-    logic [2:0] text_color_pipe [0:5];
-
-    integer text_i;
+    logic [5:0] text_pipe = 6'b0;
 
     always_ff @(posedge clk) begin
 
-        text_active_pipe <= {
-            text_active_pipe[4:0],
-            text_active_now
+        text_pipe <= {
+            text_pipe[4:0],
+            press_start_pixel
         };
-
-        text_color_pipe[0] <= text_color_now;
-
-        for (text_i=1; text_i<6; text_i=text_i+1)
-            text_color_pipe[text_i] <= text_color_pipe[text_i-1];
 
     end
 
     // ==========================================
-    // 17. SPRITE PIPELINE ALIGNMENT
+    // 15. SPRITE PIPELINE ALIGNMENT
     // ==========================================
 
     logic [1:0] p1_inside_pipe = 2'b00;
@@ -892,7 +627,7 @@ module game_graphics #(
     end
 
     // ==========================================
-    // 18. FINAL GRAPHICS OUTPUT
+    // 16. FINAL GRAPHICS OUTPUT
     // ==========================================
 
     always_comb begin
@@ -901,40 +636,27 @@ module game_graphics #(
 
         if (visible_pipe[5]) begin
 
-            // Waiting and game-over screens use black backgrounds.
-            if (waiting_pipe[5] || game_over_pipe[5]) begin
+            // The table is now visible in EVERY state.
+            rgb_game = table_pipe[5];
 
-                rgb_game = BLACK;
+            // Draw paddles and puck in every state.
+            if (p1_inside_pipe[1] && p1_pixel[3])
+                rgb_game = p1_pixel[2:0];
 
-            end
-            else begin
+            if (p2_inside_pipe[1] && p2_pixel[3])
+                rgb_game = p2_pixel[2:0];
 
-                rgb_game = table_pipe[5];
+            if (puck_inside_pipe[1] && puck_pixel[3])
+                rgb_game = WHITE;
 
-                if (playing_pipe[5]) begin
-
-                    if (p1_inside_pipe[1] && p1_pixel[3])
-                        rgb_game = p1_pixel[2:0];
-
-                    if (p2_inside_pipe[1] && p2_pixel[3])
-                        rgb_game = p2_pixel[2:0];
-
-                    if (puck_inside_pipe[1] && puck_pixel[3])
-                        rgb_game = WHITE;
-
-                end
-
-            end
-
-            // Text appears on top of the background and sprites.
-            if (text_active_pipe[5])
-                rgb_game = text_color_pipe[5];
+            // PRESS START only appears in the waiting state.
+            if (text_pipe[5])
+                rgb_game = WHITE;
 
         end
 
     end
 
-endmodule
 
 
 // ==============================================
