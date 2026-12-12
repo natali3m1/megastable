@@ -26,14 +26,11 @@ module top (
         .CLKHF(clk)
     );
 
-    // Divide 24 MHz by 4 to produce 6 MHz.
-
     logic [1:0] clk_div = 2'b00;
     logic game_clk;
 
-    always_ff @(posedge clk) begin
+    always_ff @(posedge clk)
         clk_div <= clk_div + 2'd1;
-    end
 
     assign game_clk = clk_div[1];
 
@@ -41,20 +38,14 @@ module top (
     // 2. INTERNAL SIGNALS
     // =================================================
 
-    logic [7:0] p1_buttons;
-    logic [7:0] p2_buttons;
+    logic [7:0] p1_buttons, p2_buttons;
 
-    logic [3:0] p1_dir;
-    logic [3:0] p2_dir;
+    logic [3:0] p1_dir, p2_dir;
 
-    logic start_p1;
-    logic start_p2;
+    logic start_p1, start_p2;
 
-    logic p1_nes_latch;
-    logic p1_nes_clk;
-
-    logic p2_nes_latch;
-    logic p2_nes_clk;
+    logic p1_nes_latch, p1_nes_clk;
+    logic p2_nes_latch, p2_nes_clk;
 
     logic reset;
     logic play_en;
@@ -68,20 +59,14 @@ module top (
     logic show_start_overlay;
     logic new_game;
 
-    // Paddle signals
-
     logic [9:0] p1_x, p1_y;
     logic [9:0] p2_x, p2_y;
 
     logic signed [9:0] p1_vx, p1_vy;
     logic signed [9:0] p2_vx, p2_vy;
 
-    // Puck signals
-
     logic signed [10:0] puck_x, puck_y;
     logic signed [9:0] puck_vx, puck_vy;
-
-    // Collision signals
 
     logic collision_valid;
     logic signed [9:0] new_vx, new_vy;
@@ -90,32 +75,21 @@ module top (
     logic [1:0] goal_event_d;
     logic [1:0] score_event;
 
-    // Scoring signals
+    logic [3:0] p1_score, p2_score;
 
-    logic [3:0] p1_score;
-    logic [3:0] p2_score;
-
-    logic p1_wins;
-    logic p2_wins;
-    logic tie;
+    logic p1_wins, p2_wins, tie;
 
     logic serve_player;
     logic puck_reset;
 
-    // VGA signals
-
     logic pixel_clk;
 
-    logic [9:0] pixel_x;
-    logic [9:0] pixel_y;
+    logic [9:0] pixel_x, pixel_y;
 
     logic video_active;
     logic video_active_d;
 
-    logic hsync_raw;
-    logic vsync_raw;
-
-    // Frame synchronization
+    logic hsync_raw, vsync_raw;
 
     logic frame_tick_vga;
     logic frame_tick;
@@ -126,8 +100,6 @@ module top (
     logic frame_sync2 = 1'b0;
     logic frame_sync_prev = 1'b0;
 
-    // Graphics signals
-
     logic [2:0] rgb_game;
 
     logic [2:0] rgb_score;
@@ -136,19 +108,11 @@ module top (
     logic score_mask;
     logic score_mask_d;
 
-    // Controller synchronization signals
+    logic [3:0] p1_dir_sync1, p1_dir_game;
+    logic [3:0] p2_dir_sync1, p2_dir_game;
 
-    logic [3:0] p1_dir_sync1;
-    logic [3:0] p1_dir_game;
-
-    logic [3:0] p2_dir_sync1;
-    logic [3:0] p2_dir_game;
-
-    logic start_p1_sync1;
-    logic start_p1_game;
-
-    logic start_p2_sync1;
-    logic start_p2_game;
+    logic start_p1_sync1, start_p1_game;
+    logic start_p2_sync1, start_p2_game;
 
     logic reset_sync1;
     logic reset_game;
@@ -160,27 +124,23 @@ module top (
     nes_controller controller_p1 (
         .clk(clk),
         .reset(reset),
-
         .nes_data(p1_nes_data),
         .nes_latch(p1_nes_latch),
         .nes_clk(p1_nes_clk),
-
         .buttons(p1_buttons)
     );
 
     nes_controller controller_p2 (
         .clk(clk),
         .reset(reset),
-
         .nes_data(p2_nes_data),
         .nes_latch(p2_nes_latch),
         .nes_clk(p2_nes_clk),
-
         .buttons(p2_buttons)
     );
 
     assign nes_latch = p1_nes_latch;
-    assign nes_clk   = p1_nes_clk;
+    assign nes_clk = p1_nes_clk;
 
     // =================================================
     // 4. INPUT DECODER
@@ -199,30 +159,31 @@ module top (
         .reset(reset)
     );
 
-    // Synchronize controller inputs into the
-    // slower 6 MHz game clock domain.
+    // =================================================
+    // 5. CONTROLLER SYNCHRONIZATION
+    // =================================================
 
     always_ff @(posedge game_clk) begin
 
         reset_sync1 <= reset;
-        reset_game  <= reset_sync1;
+        reset_game <= reset_sync1;
 
         p1_dir_sync1 <= p1_dir;
-        p1_dir_game  <= p1_dir_sync1;
+        p1_dir_game <= p1_dir_sync1;
 
         p2_dir_sync1 <= p2_dir;
-        p2_dir_game  <= p2_dir_sync1;
+        p2_dir_game <= p2_dir_sync1;
 
         start_p1_sync1 <= start_p1;
-        start_p1_game  <= start_p1_sync1;
+        start_p1_game <= start_p1_sync1;
 
         start_p2_sync1 <= start_p2;
-        start_p2_game  <= start_p2_sync1;
+        start_p2_game <= start_p2_sync1;
 
     end
 
     // =================================================
-    // 5. VGA CONTROLLER
+    // 6. VGA CONTROLLER
     // =================================================
 
     vga_controller vga (
@@ -242,12 +203,8 @@ module top (
     );
 
     // =================================================
-    // 6. FRAME TICK SYNCHRONIZATION
+    // 7. FRAME TICK SYNCHRONIZATION
     // =================================================
-
-    // Toggle once per VGA frame.
-    // This prevents the slower game clock
-    // from missing the short VGA frame pulse.
 
     always_ff @(posedge pixel_clk) begin
 
@@ -259,34 +216,29 @@ module top (
 
     end
 
-    // Transfer the toggle into the 6 MHz domain.
-
     always_ff @(posedge game_clk) begin
 
         if (reset_game) begin
 
-            frame_sync1     <= 1'b0;
-            frame_sync2     <= 1'b0;
+            frame_sync1 <= 1'b0;
+            frame_sync2 <= 1'b0;
             frame_sync_prev <= 1'b0;
 
         end
         else begin
 
-            frame_sync1     <= frame_toggle;
-            frame_sync2     <= frame_sync1;
+            frame_sync1 <= frame_toggle;
+            frame_sync2 <= frame_sync1;
             frame_sync_prev <= frame_sync2;
 
         end
 
     end
 
-    // Generate one game-clock pulse per frame.
-
-    assign frame_tick =
-        frame_sync2 ^ frame_sync_prev;
+    assign frame_tick = frame_sync2 ^ frame_sync_prev;
 
     // =================================================
-    // 7. GAME MANAGER (6 MHz)
+    // 8. GAME MANAGER
     // =================================================
 
     game_manager game (
@@ -316,7 +268,7 @@ module top (
     );
 
     // =================================================
-    // 8. PADDLE CONTROL (6 MHz)
+    // 9. PADDLE CONTROL
     // =================================================
 
     paddle_control paddles (
@@ -346,7 +298,7 @@ module top (
     );
 
     // =================================================
-    // 9. PUCK PHYSICS (6 MHz)
+    // 10. PUCK PHYSICS
     // =================================================
 
     puck_physics puck (
@@ -371,7 +323,7 @@ module top (
     );
 
     // =================================================
-    // 10. COLLISION DETECTION
+    // 11. COLLISION DETECTION
     // =================================================
 
     collision_detection collision (
@@ -405,7 +357,7 @@ module top (
     );
 
     // =================================================
-    // 11. GOAL EVENT EDGE DETECTION (6 MHz)
+    // 12. GOAL EVENT EDGE DETECTION
     // =================================================
 
     always_ff @(posedge game_clk) begin
@@ -413,7 +365,7 @@ module top (
         if (reset_game) begin
 
             goal_event_d <= 2'b00;
-            score_event  <= 2'b00;
+            score_event <= 2'b00;
 
         end
         else begin
@@ -434,7 +386,7 @@ module top (
     end
 
     // =================================================
-    // 12. SCORE MANAGER (6 MHz)
+    // 13. SCORE MANAGER
     // =================================================
 
     score_manager #(
@@ -459,7 +411,7 @@ module top (
     );
 
     // =================================================
-    // 13. GAME-TO-GRAPHICS CLOCK DOMAIN TRANSFER
+    // 14. GAME-TO-GRAPHICS SNAPSHOT
     // =================================================
 
     logic snapshot_request = 1'b0;
@@ -471,8 +423,6 @@ module top (
     logic ack_sync1 = 1'b0;
     logic ack_sync2 = 1'b0;
     logic ack_previous = 1'b0;
-
-    // Game-domain snapshot registers.
 
     logic [9:0] p1_x_snapshot, p1_y_snapshot;
     logic [9:0] p2_x_snapshot, p2_y_snapshot;
@@ -488,8 +438,6 @@ module top (
     logic [3:0] p1_score_snapshot;
     logic [3:0] p2_score_snapshot;
 
-    // Pixel-domain display registers.
-
     logic [9:0] p1_x_display, p1_y_display;
     logic [9:0] p2_x_display, p2_y_display;
 
@@ -504,7 +452,7 @@ module top (
     logic [3:0] p1_score_display;
     logic [3:0] p2_score_display;
 
-    // Request a new snapshot during vertical blanking.
+    // Request a snapshot during vertical blanking.
 
     always_ff @(posedge pixel_clk) begin
 
@@ -515,7 +463,7 @@ module top (
 
     end
 
-    // Synchronize request and capture game state.
+    // Capture game-domain signals.
 
     always_ff @(posedge game_clk) begin
 
@@ -547,8 +495,7 @@ module top (
 
     end
 
-    // Synchronize acknowledgement and capture
-    // the stable snapshot in the VGA clock domain.
+    // Capture the stable snapshot in the pixel domain.
 
     always_ff @(posedge pixel_clk) begin
 
@@ -582,7 +529,7 @@ module top (
     end
 
     // =================================================
-    // 14. GAME GRAPHICS (VGA PIXEL CLOCK)
+    // 15. GAME GRAPHICS
     // =================================================
 
     game_graphics graphics (
@@ -605,11 +552,14 @@ module top (
 
         .show_start_overlay(show_start_overlay_display),
 
+        .p1_score(p1_score_display),
+        .p2_score(p2_score_display),
+
         .rgb_game(rgb_game)
     );
 
     // =================================================
-    // 15. SCORE DISPLAY
+    // 16. NORMAL SCORE DISPLAY
     // =================================================
 
     score_display score (
@@ -628,18 +578,14 @@ module top (
     );
 
     // =================================================
-    // 16. VGA PIPELINE ALIGNMENT
+    // 17. VGA PIPELINE ALIGNMENT
     // =================================================
 
     logic [5:0] hsync_pipe = 6'b111111;
     logic [5:0] vsync_pipe = 6'b111111;
 
     logic [5:0] active_pipe = 6'b000000;
-
     logic [5:0] playing_pipe = 6'b000000;
-
-    // Score display uses four internal stages.
-    // Add two more stages to match game graphics.
 
     logic [1:0] score_mask_pipe = 2'b00;
 
@@ -675,18 +621,15 @@ module top (
         else begin
 
             hsync_pipe <= {
-                hsync_pipe[4:0],
-                hsync_raw
+                hsync_pipe[4:0], hsync_raw
             };
 
             vsync_pipe <= {
-                vsync_pipe[4:0],
-                vsync_raw
+                vsync_pipe[4:0], vsync_raw
             };
 
             active_pipe <= {
-                active_pipe[4:0],
-                video_active
+                active_pipe[4:0], video_active
             };
 
             playing_pipe <= {
@@ -695,8 +638,7 @@ module top (
             };
 
             score_mask_pipe <= {
-                score_mask_pipe[0],
-                score_mask
+                score_mask_pipe[0], score_mask
             };
 
             score_rgb_s5 <= rgb_score;
@@ -715,7 +657,7 @@ module top (
     assign rgb_score_d = score_rgb_s6;
 
     // =================================================
-    // 17. FINAL VGA RGB OUTPUT
+    // 18. FINAL VGA RGB OUTPUT
     // =================================================
 
     always_comb begin
@@ -723,8 +665,6 @@ module top (
         vga_rgb = 3'b000;
 
         if (video_active_d) begin
-
-            // Only show the scoreboard during gameplay.
 
             if (score_mask_d && playing_pipe[5])
                 vga_rgb = rgb_score_d;
