@@ -40,23 +40,20 @@ module game_graphics #(
     localparam logic [2:0] PLAY      = 3'b001;
     localparam logic [2:0] GAME_OVER = 3'b010;
 
-    localparam int START_WIDTH  = 148;
-    localparam int START_HEIGHT = 50;
+    localparam int START_WIDTH  = 306;
+    localparam int START_HEIGHT = 108;
 
-    localparam int GAME_WIDTH  = 119;
-    localparam int GAME_HEIGHT = 54;
+    localparam int GAME_WIDTH  = 248;
+    localparam int GAME_HEIGHT = 118;
 
     // Centered image positions
-    localparam int START_LEFT =
-        (SCREEN_WIDTH - START_WIDTH)/2;
+    // Original positions from the 640x480 artwork.
+    localparam int START_LEFT = 155;
+    localparam int START_TOP  = 168;
 
-    localparam int START_TOP = 178;
-
-    localparam int GAME_LEFT =
-        (SCREEN_WIDTH - GAME_WIDTH)/2;
-
-    localparam int GAME_TOP = 248;
-
+    localparam int GAME_LEFT = 190;
+    localparam int GAME_TOP  = 54;
+    
     // ==========================================
     // 2. TABLE COLORS AND DIMENSIONS
     // ==========================================
@@ -539,11 +536,11 @@ module game_graphics #(
     logic start_inside_s3;
     logic game_inside_s3;
 
-    logic [7:0] start_x_s3;
-    logic [5:0] start_y_s3;
+    logic [8:0] start_x_s3;
+    logic [6:0] start_y_s3;
 
-    logic [6:0] game_x_s3;
-    logic [5:0] game_y_s3;
+    logic [7:0] game_x_s3;
+    logic [6:0] game_y_s3;
 
     always_ff @(posedge clk) begin
 
@@ -559,20 +556,19 @@ module game_graphics #(
             (game_dy_s2 >= 0) &&
             (game_dy_s2 < GAME_HEIGHT);
 
-        start_x_s3 <= start_dx_s2[7:0];
-        start_y_s3 <= start_dy_s2[5:0];
+        start_x_s3 <= start_dx_s2[8:0];
+        start_y_s3 <= start_dy_s2[6:0];
 
-        game_x_s3 <= game_dx_s2[6:0];
-        game_y_s3 <= game_dy_s2[5:0];
-
+        game_x_s3 <= game_dx_s2[7:0];
+        game_y_s3 <= game_dy_s2[6:0];
     end
 
     // Stage 4: register local coordinates and boundary flags.
-    logic [7:0] start_local_x;
-    logic [5:0] start_local_y;
+    logic [8:0] start_local_x;
+    logic [6:0] start_local_y;
 
-    logic [6:0] game_local_x;
-    logic [5:0] game_local_y;
+    logic [7:0] game_local_x;
+    logic [6:0] game_local_y;
 
     logic start_inside_s4;
     logic game_inside_s4;
@@ -638,10 +634,9 @@ module game_graphics #(
     // ==========================================
     // 16. START IMAGE ROM
     // ==========================================
-
     sprite_rom #(
-        .WIDTH(148),
-        .HEIGHT(50),
+        .WIDTH(306),
+        .HEIGHT(108),
         .FILE_NAME("start.mem")
     ) start_rom (
         .clk(clk),
@@ -655,8 +650,8 @@ module game_graphics #(
     // ==========================================
 
     sprite_rom #(
-        .WIDTH(119),
-        .HEIGHT(54),
+        .WIDTH(248),
+        .HEIGHT(118),
         .FILE_NAME("game.mem")
     ) game_rom (
         .clk(clk),
