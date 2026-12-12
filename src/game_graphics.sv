@@ -486,118 +486,151 @@ module game_graphics #(
     );
 
   
-    // ==========================================
-    // 12. SMALL PRESS START FONT
-    // ==========================================
-
-    // Only six letters are needed:
-    // P, R, E, S, T, A
-    // This replaces the large multi-mode font.
-
-    function automatic [14:0] small_font(input logic [7:0] c);
-        begin
-            case (c)
-                "P": small_font = 15'b110_101_110_100_100;
-                "R": small_font = 15'b110_101_110_101_101;
-                "E": small_font = 15'b111_100_110_100_111;
-                "S": small_font = 15'b111_100_111_001_110;
-                "T": small_font = 15'b111_010_010_010_010;
-                "A": small_font = 15'b111_101_111_101_101;
-                default: small_font = 15'b000_000_000_000_000;
-            endcase
-        end
-    endfunction
 
     // ==========================================
-    // 13. PRESS START PIXEL
+    // 12. PRESS START BITMAP ROM
     // ==========================================
 
-    logic press_start_pixel;
+    // 11 character cells, each 4 pixels wide.
+    // 3 pixels for the letter, 1 for spacing.
+    //
+    // Bitmap dimensions: 44 x 5.
+    // Display dimensions: 176 x 20.
 
-    logic [9:0] text_dx;
-    logic [9:0] text_dy;
+    (* ram_style = "block" *)
+    logic [43:0] press_start_rom [0:7];
 
-    logic [7:0] text_char;
-    logic [14:0] text_bitmap;
+    initial begin
 
-    logic [3:0] text_char_index;
-    logic [1:0] text_char_x;
-    logic [2:0] text_char_y;
+        //                 P    R    E    S    S         S    T    A    R    T
 
-    logic [3:0] text_bit_index;
+        press_start_rom[0] =
+            44'b1100_1100_1110_1110_1110_0000_1110_1110_1110_1100_1110;
 
-    always_comb begin
+        press_start_rom[1] =
+            44'b1010_1010_1000_1000_1000_0000_1000_0100_1010_1010_0100;
 
-        press_start_pixel = 1'b0;
+        press_start_rom[2] =
+            44'b1100_1100_1100_1110_1110_0000_1110_0100_1110_1100_0100;
 
-        text_dx = 0;
-        text_dy = 0;
+        press_start_rom[3] =
+            44'b1000_1010_1000_0010_0010_0000_0010_0100_1010_1010_0100;
 
-        text_char = " ";
-        text_bitmap = 0;
+        press_start_rom[4] =
+            44'b1000_1010_1110_1100_1100_0000_1100_0100_1010_1010_0100;
 
-        text_char_index = 0;
-        text_char_x = 0;
-        text_char_y = 0;
-
-        text_bit_index = 0;
-
-        // PRESS START is centered on the table.
-        // Each character is 24 pixels wide and 40 high.
-        if (game_state == START &&
-            pixel_x >= 144 && pixel_x < 408 &&
-            pixel_y >= 220 && pixel_y < 260) begin
-
-            text_dx = pixel_x - 144;
-            text_dy = pixel_y - 220;
-
-            text_char_index = text_dx / 24;
-            text_char_x = (text_dx % 24) / 8;
-            text_char_y = text_dy / 8;
-
-            case (text_char_index)
-                0:  text_char = "P";
-                1:  text_char = "R";
-                2:  text_char = "E";
-                3:  text_char = "S";
-                4:  text_char = "S";
-                5:  text_char = " ";
-                6:  text_char = "S";
-                7:  text_char = "T";
-                8:  text_char = "A";
-                9:  text_char = "R";
-                10: text_char = "T";
-                default: text_char = " ";
-            endcase
-
-            text_bitmap = small_font(text_char);
-
-            text_bit_index =
-                14 - text_char_y * 3 - text_char_x;
-
-            if (text_char_x < 3 &&
-                text_char_index < 11)
-                press_start_pixel =
-                    text_bitmap[text_bit_index];
-
-        end
+        press_start_rom[5] = 44'b0;
+        press_start_rom[6] = 44'b0;
+        press_start_rom[7] = 44'b0;
 
     end
 
     // ==========================================
-    // 14. TEXT PIPELINE
+    // 13. PIPELINED TEXT COORDINATES
+    // ==========================================
+
+    localparam int TEXT_LEFT = 232;
+    localparam int TEXT_TOP  = 230;
+
+    logic [9:0] text_dx_s1;
+    logic [9:0] text_dy_s1;
+
+    logic text_inside_s1;
+
+    // Stage 1: calculate relative coordinates.
+
+    always_ff @(posedge clk) begin
+
+        text_dx_s1 <= pixel_x - TEXT_LEFT;
+        text_dy_s1 <= pixel_y - TEXT_TOP;
+
+        text_inside_s1 <=
+            (game_state == START) &&
+            (pixel_x >= TEXT_LEFT) &&
+            (pixel_x < TEXT_LEFT + 176) &&
+            (pixel_y >= TEXT_TOP) &&
+            (pixel_y < TEXT_TOP + 20);
+
+    end
+
+    // Stage 2: scale coordinates.
+    // Bit selection divides by four.
+
+    logic [5:0] text_col_s2;
+    logic [2:0] text_row_s2;
+
+    logic text_inside_s2;
+
+    always_ff @(posedge clk) begin
+
+        text_col_s2 <= text_dx_s1[7:2];
+        text_row_s2 <= text_dy_s1[4:2];
+
+        text_inside_s2 <= text_inside_s1;
+
+    end
+
+    // Stage 3: read bitmap row.
+
+    logic [43:0] text_bitmap_s3;
+    logic [5:0] text_col_s3;
+
+    logic text_inside_s3;
+
+    always_ff @(posedge clk) begin
+
+        text_bitmap_s3 <=
+            press_start_rom[text_row_s2];
+
+        text_col_s3 <= text_col_s2;
+
+        text_inside_s3 <= text_inside_s2;
+
+    end
+
+    // Stage 4: calculate bit index.
+
+    logic [43:0] text_bitmap_s4;
+    logic [5:0] text_index_s4;
+
+    logic text_inside_s4;
+
+    always_ff @(posedge clk) begin
+
+        text_bitmap_s4 <= text_bitmap_s3;
+
+        text_index_s4 <= 6'd43 - text_col_s3;
+
+        text_inside_s4 <= text_inside_s3;
+
+    end
+
+    // Stage 5: select the bitmap pixel.
+
+    logic text_pixel_s5;
+
+    always_ff @(posedge clk) begin
+
+        if (text_inside_s4)
+            text_pixel_s5 <=
+                text_bitmap_s4[text_index_s4];
+        else
+            text_pixel_s5 <= 1'b0;
+
+    end
+
+    // ==========================================
+    // 14. FINAL TEXT PIPELINE STAGE
     // ==========================================
 
     logic [5:0] text_pipe = 6'b0;
 
     always_ff @(posedge clk) begin
 
-        text_pipe <= {
-            text_pipe[4:0],
-            press_start_pixel
-        };
+        text_pipe <= {text_pixel_s5, 5'b00000};
 
     end
+
 
     // ==========================================
     // 15. SPRITE PIPELINE ALIGNMENT
@@ -656,6 +689,7 @@ module game_graphics #(
         end
 
     end
+endmodule
 
 
 
