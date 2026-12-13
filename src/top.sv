@@ -634,7 +634,8 @@ module top (
 
             playing_pipe <= {
                 playing_pipe[4:0],
-                (state_display == 3'b001)
+                (state_display == 3'b001 ||
+                state_display == 3'b010)
             };
 
             score_mask_pipe <= {
