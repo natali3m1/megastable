@@ -3,7 +3,7 @@ module game_manager #(
     parameter int NUM_LEVELS = 3,
     parameter int FRAME_RATE = 60,
     parameter int LEVEL_DURATION_SECONDS = 30,
-    parameter int GAME_OVER_DURATION_SECONDS = 10
+    parameter int GAME_OVER_DURATION_SECONDS = 5
 )(
     // Inputs
     input logic clk,
