@@ -12,9 +12,7 @@ module top (
     output logic vsync
 );
 
-    // =================================================
-    // 1. SYSTEM CLOCKS
-    // =================================================
+//all clks
 
     logic clk;
 
@@ -34,9 +32,7 @@ module top (
 
     assign game_clk = clk_div[1];
 
-    // =================================================
-    // 2. INTERNAL SIGNALS
-    // =================================================
+//all of our signals
 
     logic [7:0] p1_buttons, p2_buttons;
 
@@ -117,9 +113,7 @@ module top (
     logic reset_sync1;
     logic reset_game;
 
-    // =================================================
-    // 3. NES CONTROLLERS
-    // =================================================
+//controller instantiation
 
     nes_controller controller_p1 (
         .clk(clk),
@@ -142,9 +136,7 @@ module top (
     assign nes_latch = p1_nes_latch;
     assign nes_clk = p1_nes_clk;
 
-    // =================================================
-    // 4. INPUT DECODER
-    // =================================================
+//input decoder instantiation
 
     input_decoder decoder (
         .p1_buttons(p1_buttons),
@@ -159,9 +151,7 @@ module top (
         .reset(reset)
     );
 
-    // =================================================
-    // 5. CONTROLLER SYNCHRONIZATION
-    // =================================================
+//controller sync to avoid metastability
 
     always_ff @(posedge game_clk) begin
 
