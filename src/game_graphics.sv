@@ -35,9 +35,7 @@ module game_graphics #(
     output logic [2:0] rgb_game
 );
 
-    // ==========================================
-    // 1. GAME STATES AND COLORS
-    // ==========================================
+    // setup -- make constants for game states and colors 
 
     localparam logic [2:0] START     = 3'b000;
     localparam logic [2:0] PLAY      = 3'b001;
@@ -49,9 +47,7 @@ module game_graphics #(
     localparam logic [2:0] RED   = 3'b100;
     localparam logic [2:0] BLUE  = 3'b001;
 
-    // ==========================================
-    // 2. TABLE DIMENSIONS
-    // ==========================================
+    // table dimensions
 
     localparam int BORDER_WIDTH = 4;
 
@@ -86,13 +82,13 @@ module game_graphics #(
 
     logic visible;
 
+    // visibility check (is the current pixel on screen?)
     assign visible =
         pixel_x < SCREEN_WIDTH &&
         pixel_y < SCREEN_HEIGHT;
 
-    // ==========================================
-    // 3. TABLE STAGE 1
-    // ==========================================
+    // table rendering -- coordinate prep (calculating their distance from center
+    // for help with symmetry)
 
     logic [9:0] dx_t1, dy_t1;
     logic [9:0] x_t1, y_t1;
@@ -114,9 +110,7 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 4. TABLE STAGE 2
-    // ==========================================
+    // table rendering -- determine which part of the table the pixel is on
 
     logic [10:0] sum_t2;
     logic [9:0] dx_t2, dy_t2;
@@ -210,9 +204,7 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 5. TABLE STAGE 3
-    // ==========================================
+    // table rendering -- color selection
 
     logic [2:0] table_rgb;
 
@@ -243,9 +235,7 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 6. TABLE PIPELINE
-    // ==========================================
+    // table rendering -- pipeline (delay for alignment)
 
     logic [5:0] visible_pipe = 6'b0;
     logic [5:0] playing_pipe = 6'b0;
@@ -271,9 +261,7 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 7. SPRITE STAGE 1
-    // ==========================================
+    // sprite rendering -- setup and calculate top left
 
     logic signed [12:0] px_s1, py_s1;
 
@@ -314,9 +302,7 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 8. SPRITE STAGE 2
-    // ==========================================
+    // sprite rendering -- check if current pixel is inside sprite bounds
 
     logic signed [12:0] p1_dx_s2, p1_dy_s2;
     logic signed [12:0] p2_dx_s2, p2_dy_s2;
@@ -343,9 +329,8 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 9. SPRITE STAGE 3
-    // ==========================================
+    // sprite rendering -- calculate pixels position using 
+    // top left of the sprite as the orgin
 
     logic p1_inside_s3;
     logic p2_inside_s3;
@@ -391,9 +376,7 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 10. SPRITE STAGE 4
-    // ==========================================
+    // sprite rendering -- make smaller paddles by sampling larger one
 
     logic [5:0] p1_local_x, p1_local_y;
     logic [5:0] p2_local_x, p2_local_y;
@@ -434,9 +417,7 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 11. GAMEPLAY SPRITE ROMS
-    // ==========================================
+    // sprite rendering -- get the pixels of sprites from ROM
 
     logic [3:0] p1_pixel;
     logic [3:0] p2_pixel;
@@ -475,9 +456,7 @@ module game_graphics #(
         .pixel(puck_pixel)
     );
 
-    // ==========================================
-    // 12. RETRO FONT ROM
-    // ==========================================
+    // text rendering -- make 3x5 bit map patterns for each character needed 
 
     function automatic logic [14:0] glyph_bitmap(
         input logic [7:0] character
@@ -504,13 +483,9 @@ module game_graphics #(
         end
     endfunction
 
-    // ==========================================
-    // 13. PIPELINED TEXT RENDERING
-    // ==========================================
+    // text rendering -- pipelined for delay/alignment
 
-    // ------------------------------------------
-    // STAGE 1: SELECT MESSAGE
-    // ------------------------------------------
+    // text rendering -- which message is diplayed at current pixel
 
     logic [2:0] message_s1;
     logic [9:0] text_x_s1;
@@ -558,9 +533,7 @@ module game_graphics #(
 
     end
 
-    // ------------------------------------------
-    // STAGE 2: SELECT CHARACTER
-    // ------------------------------------------
+    // text rendering -- determine which character for the current pixel
 
     logic [7:0] character_next;
     logic [9:0] char_start_next;
@@ -758,10 +731,8 @@ module game_graphics #(
 
     end
 
-    // ------------------------------------------
-    // STAGE 3: RELATIVE COORDINATES AND FONT
-    // ------------------------------------------
-
+    // text rendering -- find coordinates relative to the character and get
+    // bitmap
     logic [4:0] text_dx_s3;
     logic [5:0] text_dy_s3;
 
@@ -779,10 +750,8 @@ module game_graphics #(
 
     end
 
-    // ------------------------------------------
-    // STAGE 4: SELECT FONT ROW
-    // ------------------------------------------
-
+    // text rendering -- picking row and column of the character
+    
     logic [2:0] row_bits_s4;
     logic [1:0] column_s4;
 
@@ -808,9 +777,7 @@ module game_graphics #(
 
     end
 
-    // ------------------------------------------
-    // STAGE 5: SELECT FONT PIXEL
-    // ------------------------------------------
+    // text rendering -- decide if the current pixel is part of the character
 
     logic text_pixel_s5;
 
@@ -837,9 +804,7 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 14. FINAL TEXT PIPELINE STAGE
-    // ==========================================
+    // text rendering -- pipeline alignment
 
     logic [5:0] text_pipe = 6'b0;
 
@@ -849,9 +814,7 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 15. SPRITE PIPELINE ALIGNMENT
-    // ==========================================
+    // sprite rendering -- pipeline alignment
 
     logic [1:0] p1_inside_pipe = 2'b00;
     logic [1:0] p2_inside_pipe = 2'b00;
@@ -876,9 +839,7 @@ module game_graphics #(
 
     end
 
-    // ==========================================
-    // 16. FINAL GRAPHICS OUTPUT
-    // ==========================================
+    // final output -- using rendering sections find RGB value for current pixel
 
     always_comb begin
 
@@ -886,21 +847,21 @@ module game_graphics #(
 
         if (visible_pipe[5]) begin
 
-            // Table in every game state.
+            // table in every game state
             rgb_game = table_pipe[5];
 
-            // Paddles.
+            // paddles
             if (p1_inside_pipe[1] && p1_pixel[3])
                 rgb_game = p1_pixel[2:0];
 
             if (p2_inside_pipe[1] && p2_pixel[3])
                 rgb_game = p2_pixel[2:0];
 
-            // Puck.
+            // puck
             if (puck_inside_pipe[1] && puck_pixel[3])
                 rgb_game = WHITE;
 
-            // Text is drawn over the table and sprites.
+            // text is drawn over the table and sprites (order of these ifs matter)
             if (text_pipe[5])
                 rgb_game = WHITE;
 
@@ -911,9 +872,7 @@ module game_graphics #(
 endmodule
 
 
-// ==============================================
-// SPRITE ROM MODULE
-// ==============================================
+// supporting module -- getting sprite pixels from ROM
 
 module sprite_rom #(
     parameter int WIDTH = 48,
@@ -928,9 +887,13 @@ module sprite_rom #(
     output logic [3:0] pixel
 );
 
+    // calculate number of pixels and address width
+    
     localparam int DEPTH = WIDTH*HEIGHT;
     localparam int ADDR_WIDTH = $clog2(DEPTH);
 
+    // store image as arrays 
+    
     logic [3:0] memory [0:DEPTH-1];
 
     logic [ADDR_WIDTH-1:0] address;
@@ -938,13 +901,18 @@ module sprite_rom #(
 
     logic valid_address;
 
+    // extend input coordinates
+
     assign x_ext = x;
     assign y_ext = y;
 
+    // read in sprite image from the .mem file
+    
     initial begin
         $readmemh(FILE_NAME,memory);
     end
 
+    // check coordinate validity and calculate ROM address
     always_ff @(posedge clk) begin
 
         valid_address <= (x < WIDTH && y < HEIGHT);
@@ -964,6 +932,8 @@ module sprite_rom #(
             address <= y_ext*WIDTH+x_ext;
 
     end
+
+    // get the pixel from ROM address
 
     always_ff @(posedge clk) begin
 
