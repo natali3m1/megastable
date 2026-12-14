@@ -29,7 +29,7 @@ module paddle_control #(
     output logic signed [9:0] p2_vy
 );
 
-    logic [9:0] paddle_radius; //why 10 bits?
+    logic [9:0] paddle_radius; //10 for consistency
 
     logic signed [9:0] next_p1_vx;
     logic signed [9:0] next_p1_vy;

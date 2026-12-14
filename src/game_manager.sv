@@ -27,29 +27,25 @@ module game_manager #(
 );
 
     // State definitions
-    localparam logic [2:0] START     = 3'b000;
-    localparam logic [2:0] PLAYING   = 3'b001;
-    localparam logic [2:0] GAME_OVER = 3'b010;
+    parameter logic [2:0] START     = 3'b000;
+    parameter logic [2:0] PLAYING   = 3'b001;
+    parameter logic [2:0] GAME_OVER = 3'b010;
 
     // START overlay lasts 30 frames (0.5 seconds at 60 FPS)
-    localparam int START_OVERLAY_FRAMES = 30;
-    localparam int START_OVERLAY_COUNT_WIDTH =
-        $clog2(START_OVERLAY_FRAMES + 1);
+    parameter int START_OVERLAY_FRAMES = 30;
+    parameter int START_OVERLAY_COUNT_WIDTH = 5;
 
     logic [START_OVERLAY_COUNT_WIDTH-1:0] start_overlay_timer;
 
     // Timer calculations
-    localparam int LEVEL_TICKS =
+    parameter int LEVEL_TICKS =
         FRAME_RATE * LEVEL_DURATION_SECONDS;
 
-    localparam int GAME_OVER_TICKS =
+    parameter int GAME_OVER_TICKS =
         FRAME_RATE * GAME_OVER_DURATION_SECONDS;
 
-    localparam int LEVEL_COUNT_WIDTH =
-        (LEVEL_TICKS <= 1) ? 1 : $clog2(LEVEL_TICKS);
-
-    localparam int GAME_OVER_COUNT_WIDTH =
-        (GAME_OVER_TICKS <= 1) ? 1 : $clog2(GAME_OVER_TICKS);
+    parameter int LEVEL_COUNT_WIDTH = 12;
+    parameter int GAME_OVER_COUNT_WIDTH = 11;
 
     // Internal registers
     logic goal_latched;

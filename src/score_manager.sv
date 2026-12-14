@@ -19,7 +19,7 @@ module score_manager #(
     output logic tie
 );
 
-    // Update scores
+    // update scores
     always_ff @(posedge clk) begin
 
         if (reset || new_game) begin
@@ -31,11 +31,11 @@ module score_manager #(
 
         else begin
 
-            // Player 1 scores
+            // p1 scores
             if (p1_goal && !p2_goal)
                 p1_score <= p1_score + 1'b1;
 
-            // Player 2 scores
+            // p2
             else if (p2_goal && !p1_goal)
                 p2_score <= p2_score + 1'b1;
 
