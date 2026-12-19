@@ -20,7 +20,6 @@ module vga_controller (
     logic [9:0] row;
 
     //pll to make the clock for vga 
-
     mypll pll_inst (
         .clock_in(clk),
         .clock_out(pix_clk),
@@ -29,7 +28,6 @@ module vga_controller (
 
     // start at the beginning if pll is locked or reset is hit 
     //else scan through the vga
-
     always_ff @(posedge pix_clk) begin
 
         if (reset || !pll_locked) begin
